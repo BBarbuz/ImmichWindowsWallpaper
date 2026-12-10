@@ -10,6 +10,9 @@ public sealed class FakeWallpaperSetter : IWallpaperSetter
 
     public bool Fail { get; set; }
 
+    /// <summary>WP-9: Windows „przyjmuje” polecenie, ale tapeta się nie zmienia.</summary>
+    public bool NotApplied { get; set; }
+
     public OriginalWallpaper? Original { get; set; } = new() { SourcePath = @"C:\Windows\Web\Wallpaper\Windows\img0.jpg" };
 
     public int CaptureCalls { get; private set; }
@@ -32,6 +35,11 @@ public sealed class FakeWallpaperSetter : IWallpaperSetter
         if (Fail)
         {
             throw new InvalidOperationException("Simulated failure.");
+        }
+
+        if (NotApplied)
+        {
+            throw new WallpaperNotAppliedException("Simulated: wallpaper unchanged after setting it.");
         }
 
         lock (_gate)

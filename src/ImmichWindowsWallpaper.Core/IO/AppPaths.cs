@@ -19,6 +19,15 @@ public sealed class AppPaths
     /// <summary>NET-4: ostatnio wybrany adres serwera dla każdej sieci.</summary>
     public string NetworkStateFile => Path.Combine(DataDirectory, "network.json");
 
+    /// <summary>OFF-2: kiedy które powiadomienie pokazano i które wyciszono („Nie przypominaj”).</summary>
+    public string AlertsFile => Path.Combine(DataDirectory, "alerts.json");
+
+    /// <summary>UPD-1: stan sprawdzania aktualizacji.</summary>
+    public string UpdatesFile => Path.Combine(DataDirectory, "updates.json");
+
+    /// <summary>UPD-1: pobrane instalatory nowych wersji (nigdy w %TEMP%).</summary>
+    public string UpdatesDirectory => Path.Combine(DataDirectory, "updates");
+
     public string CacheDirectory => Path.Combine(DataDirectory, "cache");
 
     public string LogsDirectory => Path.Combine(DataDirectory, "logs");

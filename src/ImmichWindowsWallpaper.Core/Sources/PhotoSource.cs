@@ -15,11 +15,40 @@ public interface IPhotoSource
     Task<IReadOnlyList<PhotoSourceItem>> ListAsync(CancellationToken cancellationToken);
 
     Task CopyToAsync(PhotoSourceItem item, Stream destination, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Wybrane kolekcje (albumy), których ostatnie <see cref="ListAsync"/> nie znalazło: usunięte albo już nieudostępnione.
+    /// </summary>
+    IReadOnlyList<string> UnavailableCollections => [];
+}
+
+/// <summary>Rodzaj problemu ze źródłem: od niego zależy, czy i jak aplikacja powiadamia użytkownika (tabela trybu offline).</summary>
+public enum SourceProblem
+{
+    None,
+
+    /// <summary>Serwer nie odpowiada albo chwilowo zwraca błędy: zwykły tryb offline, który zwykle sam mija.</summary>
+    Unreachable,
+
+    /// <summary>Klucz API odrzucony albo bez wymaganych uprawnień.</summary>
+    AuthRejected,
+
+    /// <summary>CON-5: wersja serwera starsza niż wspierana.</summary>
+    UnsupportedVersion,
+
+    /// <summary>CON-6: certyfikat niezaufany albo inny niż zaakceptowany.</summary>
+    Certificate,
 }
 
 /// <summary>Źródło chwilowo nieosiągalne (brak sieci, odłączony dysk). Bufor nie jest wtedy zmieniany.</summary>
 public sealed class PhotoSourceUnavailableException : Exception
 {
+    public PhotoSourceUnavailableException(SourceProblem problem, string message, Exception? innerException = null)
+        : base(message, innerException)
+    {
+        Problem = problem;
+    }
+
     public PhotoSourceUnavailableException()
     {
     }
@@ -33,6 +62,11 @@ public sealed class PhotoSourceUnavailableException : Exception
         : base(message, innerException)
     {
     }
+
+    public SourceProblem Problem { get; } = SourceProblem.Unreachable;
+
+    /// <summary>Szczegół do komunikatu, np. wersja serwera przy <see cref="SourceProblem.UnsupportedVersion"/>.</summary>
+    public string? Detail { get; init; }
 }
 
 /// <summary>Nie udało się pobrać jednego zdjęcia (np. podgląd jeszcze niewygenerowany). Pozostałe są pobierane dalej.</summary>

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ImmichWindowsWallpaper.Core.Immich;
+using ImmichWindowsWallpaper.Core.Network;
 
 namespace ImmichWindowsWallpaper.Core.Settings;
 
@@ -9,7 +10,7 @@ namespace ImmichWindowsWallpaper.Core.Settings;
 public sealed record AppSettings
 {
     /// <summary>Wersja formatu pliku; zmiana wymaga migracji w <see cref="SettingsStore"/> (UPD-3).</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public const int MinIntervalMinutes = 1;
     public const int MaxIntervalMinutes = 24 * 60;
@@ -50,8 +51,14 @@ public sealed record AppSettings
     /// <summary>CON-7: klucz API zaszyfrowany DPAPI (Base64). Nigdy jawnym tekstem.</summary>
     public string? ProtectedApiKey { get; init; }
 
-    /// <summary>Adres serwera Immich, np. <c>https://photos.example.com/</c>. W M3 zastąpi go lista adresów (NET-1).</summary>
-    public string? ServerUrl { get; init; }
+    /// <summary>
+    /// NET-1: adresy jednego serwera Immich w kolejności priorytetu (np. LAN, Tailscale, domena).
+    /// Wersja 1 pliku miała jedno pole <c>serverUrl</c>; migracja w <see cref="SettingsStore"/>.
+    /// </summary>
+    public IReadOnlyList<ServerAddress> ServerAddresses { get; init; } = [];
+
+    /// <summary>NET-7: „Nie pobieraj nowych zdjęć na połączeniu taryfowym” (domyślnie włączone).</summary>
+    public bool SkipDownloadsOnMeteredConnection { get; init; } = true;
 
     /// <summary>ALB-1: wybrane albumy (identyfikatory Immich).</summary>
     public IReadOnlyList<string> AlbumIds { get; init; } = [];
@@ -68,7 +75,7 @@ public sealed record AppSettings
     /// <summary>Czy skonfigurowano serwer Immich i co najmniej jeden zbiór zdjęć.</summary>
     [JsonIgnore]
     public bool HasImmichSource =>
-        !string.IsNullOrEmpty(ServerUrl) && !string.IsNullOrEmpty(ProtectedApiKey) && (AlbumIds.Count > 0 || IncludeFavorites);
+        ServerAddresses.Count > 0 && !string.IsNullOrEmpty(ProtectedApiKey) && (AlbumIds.Count > 0 || IncludeFavorites);
 
     [JsonIgnore]
     public TimeSpan Interval => TimeSpan.FromMinutes(IntervalMinutes);
@@ -86,7 +93,11 @@ public sealed record AppSettings
         CacheMaxPhotos = Math.Max(CacheMaxPhotos, MinCacheMaxPhotos),
         CacheMaxBytes = Math.Max(CacheMaxBytes, MinCacheMaxBytes),
         LocalFolderPath = string.IsNullOrWhiteSpace(LocalFolderPath) ? null : LocalFolderPath,
-        ServerUrl = string.IsNullOrWhiteSpace(ServerUrl) ? null : ServerUrl.Trim(),
+        ServerAddresses = [.. (ServerAddresses ?? [])
+            .Where(a => a is not null)
+            .Select(a => a.Normalize())
+            .OfType<ServerAddress>()
+            .DistinctBy(a => a.Url, StringComparer.OrdinalIgnoreCase)],
         AlbumIds = [.. (AlbumIds ?? []).Where(ImmichClient.IsValidId).Distinct(StringComparer.OrdinalIgnoreCase)],
         DownloadQuality = Enum.IsDefined(DownloadQuality) ? DownloadQuality : DownloadQuality.Auto,
         TrustedCertificates = [.. (TrustedCertificates ?? [])
@@ -107,11 +118,12 @@ public sealed record AppSettings
         && CacheMaxBytes == other.CacheMaxBytes
         && LocalFolderPath == other.LocalFolderPath
         && ProtectedApiKey == other.ProtectedApiKey
-        && ServerUrl == other.ServerUrl
+        && (ServerAddresses ?? []).SequenceEqual(other.ServerAddresses ?? [])
+        && SkipDownloadsOnMeteredConnection == other.SkipDownloadsOnMeteredConnection
         && (AlbumIds ?? []).SequenceEqual(other.AlbumIds ?? [], StringComparer.Ordinal)
         && IncludeFavorites == other.IncludeFavorites
         && DownloadQuality == other.DownloadQuality
         && (TrustedCertificates ?? []).SequenceEqual(other.TrustedCertificates ?? []);
 
-    public override int GetHashCode() => HashCode.Combine(IntervalMinutes, ServerUrl, ProtectedApiKey, LocalFolderPath, IncludeFavorites);
+    public override int GetHashCode() => HashCode.Combine(IntervalMinutes, ServerAddresses.Count, ProtectedApiKey, LocalFolderPath, IncludeFavorites);
 }

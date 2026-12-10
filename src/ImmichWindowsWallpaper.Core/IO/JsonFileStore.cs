@@ -95,7 +95,7 @@ public sealed class JsonFileStore<T>
                 node[VersionProperty] = v + 1;
             }
 
-            var value = node.Deserialize(_typeInfo) ?? throw new JsonException("Document deserialized to null.");
+            var value = WithDefaults(node).Deserialize(_typeInfo) ?? throw new JsonException("Document deserialized to null.");
             return new(value, status);
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException or FormatException)
@@ -115,6 +115,25 @@ public sealed class JsonFileStore<T>
             Save(value);
             return new(value, JsonLoadStatus.RecoveredFromCorruption, backupPath);
         }
+    }
+
+    /// <summary>
+    /// Pola, których brak w pliku (starsza wersja, ręczna edycja), dostają wartości domyślne typu. Bez tego
+    /// generowany serializator ustawia brakujące właściwości <c>init</c> na 0/false/null zamiast wartości domyślnych.
+    /// </summary>
+    private JsonObject WithDefaults(JsonObject node)
+    {
+        if (JsonSerializer.SerializeToNode(_createDefault(), _typeInfo) is not JsonObject merged)
+        {
+            return node;
+        }
+
+        foreach (var (name, value) in node)
+        {
+            merged[name] = value?.DeepClone();
+        }
+
+        return merged;
     }
 
     public void Save(T value)

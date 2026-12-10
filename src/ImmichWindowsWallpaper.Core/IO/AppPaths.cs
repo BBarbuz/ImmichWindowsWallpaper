@@ -16,6 +16,9 @@ public sealed class AppPaths
 
     public string StateFile => Path.Combine(DataDirectory, "state.json");
 
+    /// <summary>NET-4: ostatnio wybrany adres serwera dla każdej sieci.</summary>
+    public string NetworkStateFile => Path.Combine(DataDirectory, "network.json");
+
     public string CacheDirectory => Path.Combine(DataDirectory, "cache");
 
     public string LogsDirectory => Path.Combine(DataDirectory, "logs");

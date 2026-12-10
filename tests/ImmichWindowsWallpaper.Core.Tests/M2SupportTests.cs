@@ -1,5 +1,6 @@
 using ImmichWindowsWallpaper.Core.Cache;
 using ImmichWindowsWallpaper.Core.Immich;
+using ImmichWindowsWallpaper.Core.Network;
 using ImmichWindowsWallpaper.Core.Settings;
 using ImmichWindowsWallpaper.Core.Sources;
 using ImmichWindowsWallpaper.Core.Tests.Support;
@@ -110,7 +111,7 @@ public sealed class M2SupportTests : IDisposable
         var store = new SettingsStore(path, _log);
         var settings = new AppSettings
         {
-            ServerUrl = "https://photos.example.com/",
+            ServerAddresses = [new ServerAddress("Domena", "https://photos.example.com/")],
             ProtectedApiKey = "AAAA",
             AlbumIds = [ImmichClientTests.Id(1), ImmichClientTests.Id(2)],
             IncludeFavorites = true,

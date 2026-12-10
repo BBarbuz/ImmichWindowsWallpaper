@@ -101,9 +101,6 @@ Check that the folder %LOCALAPPDATA%\ImmichWindowsWallpaper can be written to, t
   <data name="ConnectConnecting" xml:space="preserve">
     <value>Connecting…</value>
   </data>
-  <data name="ConnectConnected" xml:space="preserve">
-    <value>Connected to Immich {0}. Choose what to show:</value>
-  </data>
   <data name="ConnectFavorites" xml:space="preserve">
     <value>Favorite photos</value>
   </data>
@@ -202,5 +199,83 @@ Trust the new certificate?</value>
   </data>
   <data name="ErrorNeedCredentials" xml:space="preserve">
     <value>Enter the e-mail and password, or an API key.</value>
+  </data>
+  <data name="ConnectAddressesLabel" xml:space="preserve">
+    <value>Server addresses (the highest one that answers is used)</value>
+  </data>
+  <data name="AddressColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AddressColumnUrl" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="AddressColumnNetwork" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="AddressAnyNetwork" xml:space="preserve">
+    <value>any</value>
+  </data>
+  <data name="AddressAdd" xml:space="preserve">
+    <value>Add…</value>
+  </data>
+  <data name="AddressEdit" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="AddressRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AddressUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="AddressDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="AddressAddCurrentNetwork" xml:space="preserve">
+    <value>Add current network</value>
+  </data>
+  <data name="AddressAnyNetworkButton" xml:space="preserve">
+    <value>Any network</value>
+  </data>
+  <data name="AddressNetworkHint" xml:space="preserve">
+    <value>An address with a network is used only in that network. The network is recognized by its Windows profile and router, without location access. Example: the LAN address at home only, a domain or Tailscale address everywhere.</value>
+  </data>
+  <data name="AddressNeedsNetworkWarning" xml:space="preserve">
+    <value>“{0}” uses HTTP on a local address and is not bound to a network. In another network a different device can have this address and would receive the API key. Connect to your home network, select the address and click “Add current network”.</value>
+  </data>
+  <data name="AddressNoNetwork" xml:space="preserve">
+    <value>The computer is not connected to a network with a router.</value>
+  </data>
+  <data name="AddressDialogTitle" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="AddressDialogName" xml:space="preserve">
+    <value>Name (e.g. Home LAN)</value>
+  </data>
+  <data name="AddressDialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ErrorNoAddresses" xml:space="preserve">
+    <value>Add at least one server address.</value>
+  </data>
+  <data name="ErrorNoAddressAnswers" xml:space="preserve">
+    <value>None of the server addresses answers on this network. Check the addresses, the network conditions and the connection.</value>
+  </data>
+  <data name="ConnectConnectedVia" xml:space="preserve">
+    <value>Connected to Immich {0} via “{1}”. Choose what to show:</value>
+  </data>
+  <data name="ConnectSkipMetered" xml:space="preserve">
+    <value>Do not download new photos on a metered connection</value>
+  </data>
+  <data name="TooltipConnected" xml:space="preserve">
+    <value>Connected: {0}</value>
+  </data>
+  <data name="TooltipOffline" xml:space="preserve">
+    <value>Offline – photos from the cache</value>
+  </data>
+  <data name="TooltipConnecting" xml:space="preserve">
+    <value>Connecting: {0}…</value>
+  </data>
+  <data name="TooltipCheckingConnection" xml:space="preserve">
+    <value>Checking the connection…</value>
   </data>
 </root>

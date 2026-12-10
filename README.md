@@ -21,7 +21,8 @@ Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to insta
 - Photos from one or more Immich albums, including albums shared with you, and/or your favorite photos.
 - Interval from 1 minute to 24 hours, random order without repeats.
 - Works offline: photos come from a local cache, so the wallpaper keeps changing without a network, after sleep, hibernation and restart.
-- Several addresses for one server (LAN, Tailscale, public). The app picks the one that works on the current network, without location permission.
+- Several addresses for one server (LAN, Tailscale, public). The app picks the highest one on your list that answers on the current network, without location permission. An address can be limited to one network (for example the LAN address only at home); the network is recognized by its Windows profile and router, not by the Wi-Fi name, which would need location access.
+- Option not to download new photos on a metered connection (on by default); the wallpaper keeps changing from the cache.
 - Sign in with email and password (the app creates a limited API key and never stores your password) or paste an API key.
 - Polish and English UI.
 - No telemetry. The app only talks to your Immich server and, optionally, to GitHub Releases to check for updates.

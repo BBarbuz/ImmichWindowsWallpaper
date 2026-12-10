@@ -16,12 +16,15 @@ internal sealed class SystemEventsBridge : IDisposable
 
     private readonly WallpaperEngine _engine;
     private readonly IAppLog _log;
+    private readonly Func<string, Task> _checkConnection;
     private readonly System.Threading.Timer _displayTimer;
 
-    public SystemEventsBridge(WallpaperEngine engine, IAppLog log)
+    /// <param name="checkConnection">NET-4: ponowny wybór adresu serwera (wybudzenie, odblokowanie).</param>
+    public SystemEventsBridge(WallpaperEngine engine, IAppLog log, Func<string, Task> checkConnection)
     {
         _engine = engine;
         _log = log;
+        _checkConnection = checkConnection;
         _displayTimer = new System.Threading.Timer(_ => Run("display change", _engine.ReapplyAsync));
 
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -44,6 +47,7 @@ internal sealed class SystemEventsBridge : IDisposable
         if (e.Mode == PowerModes.Resume)
         {
             Run("resume", () => _engine.NotifyAsync(ScheduleTrigger.Resume));
+            Run("resume: server address", () => _checkConnection("resume"));
         }
     }
 

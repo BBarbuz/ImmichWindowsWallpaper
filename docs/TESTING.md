@@ -6,9 +6,9 @@ Ten dokument opisuje, jakie testy ma projekt, jak je uruchomić i jak ręcznie s
 
 | Projekt | Co sprawdza | Gdzie działa |
 | --- | --- | --- |
-| `tests/ImmichWindowsWallpaper.Core.Tests` | Cała logika bez UI: harmonogram z udawanym zegarem, rotacja, bufor, ustawienia, logi, synchronizacja, klient Immich na udawanym serwerze (błędy, TOFU, stronicowanie, ponowienia) | Windows i Linux |
-| `tests/ImmichWindowsWallpaper.Tests` | Adaptery Windows: szyfrowanie DPAPI, dekodowanie obrazów (GDI+), konwersja do JPEG (WIC), odczyt i zmiana tapety przez `IDesktopWallpaper`, kompletność tekstów PL/EN | Tylko Windows |
-| `tests/ImmichWindowsWallpaper.IntegrationTests` | Klient aplikacji na prawdziwym serwerze Immich w Dockerze: logowanie i klucz API, uprawnienia, albumy własne i udostępnione, ulubione, filtrowanie, pobieranie, usuwanie z albumu | Linux z Dockerem (CI); bez serwera testy są pomijane |
+| `tests/ImmichWindowsWallpaper.Core.Tests` | Cała logika bez UI: harmonogram z udawanym zegarem, rotacja, bufor, ustawienia, logi, synchronizacja, klient Immich na udawanym serwerze (błędy, TOFU, stronicowanie, ponowienia), wybór adresu serwera według sieci (zmiana sieci na udawanym zegarze) | Windows i Linux |
+| `tests/ImmichWindowsWallpaper.Tests` | Adaptery Windows: szyfrowanie DPAPI, dekodowanie obrazów (GDI+), konwersja do JPEG (WIC), odczyt i zmiana tapety przez `IDesktopWallpaper`, odcisk sieci i koszt połączenia (Network List Manager, ARP), kompletność tekstów PL/EN | Tylko Windows |
+| `tests/ImmichWindowsWallpaper.IntegrationTests` | Klient aplikacji na prawdziwym serwerze Immich w Dockerze: logowanie i klucz API, uprawnienia, albumy własne i udostępnione, ulubione, filtrowanie, pobieranie, usuwanie z albumu, wybór działającego adresu spośród kilku | Linux z Dockerem (CI); bez serwera testy są pomijane |
 
 Nazwy testów zaczynają się od ID wymagania z `docs/REQUIREMENTS.md`, np. `WP2_SleepForThreeDays_ChangesExactlyOnceAfterWake`.
 
@@ -91,13 +91,37 @@ Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu i PR:
 - **Core tests (Linux):** testy logiki na `ubuntu-latest`. Pilnuje, żeby `.Core` działał bez Windows.
 - **Integration (Immich v2.4.1 / v3.4.2):** testy integracyjne na prawdziwym Immich w Dockerze: najstarszej wersji z ostatnich ~12 miesięcy i najnowszej stabilnej. Przy błędzie w logu zadania są logi serwera.
 
+## Ręczne sprawdzenie M3 na Windows (kilka adresów, sieci)
+
+Potrzebny jest laptop z Wi-Fi i telefon z hotspotem. Serwer Immich powinien mieć adres w sieci domowej (np. `http://192.168.1.10:2283`) i drugi, osiągalny z Internetu (domena albo Tailscale).
+
+1. Menu → **Połącz z Immich…**. W domowej sieci dodaj (**Dodaj…**) dwa adresy, najpierw LAN, potem domenę lub Tailscale.
+2. Zaznacz adres LAN i kliknij **Dodaj bieżącą sieć**. W kolumnie „Sieć” pojawia się nazwa domowej sieci.
+3. Połącz, wybierz albumy, zaznacz lub odznacz **Nie pobieraj nowych zdjęć na połączeniu taryfowym** i kliknij **Zapisz**.
+4. Najedź na ikonę w zasobniku: podpowiedź pokazuje np. „Połączono: Dom (LAN)”.
+
+Lista kontrolna:
+
+| Sprawdzenie | Oczekiwany wynik |
+| --- | --- |
+| Przełącz Wi-Fi z domowej sieci na hotspot telefonu | W mniej niż 10 s podpowiedź ikony pokazuje drugi adres, np. „Połączono: Domena”; w logu linia `Server address (network change, …)` |
+| Wróć do domowej sieci | Podpowiedź wraca do adresu LAN |
+| Na hotspocie wyłącz Tailscale (jeśli drugi adres to Tailscale) | Podpowiedź „Offline – zdjęcia z bufora”, tapeta dalej się zmienia |
+| Włącz Tailscale z powrotem | Po kilku sekundach „Połączono: …”, a nieudana wcześniej synchronizacja rusza od razu |
+| Adres `http://192.168.…` bez przypisanej sieci | Pod listą adresów pomarańczowe ostrzeżenie z propozycją **Dodaj bieżącą sieć** (NET-5) |
+| Uśpij laptopa w domu, wybudź na hotspocie | Po wybudzeniu podpowiedź pokazuje adres dla hotspotu |
+| Uruchom aplikację ponownie | Podpowiedź od razu pokazuje „Łączenie: <ostatni adres w tej sieci>…”, po chwili „Połączono: …” |
+| Hotspot oznaczony w Windows jako połączenie taryfowe (Ustawienia → Sieć → Wi-Fi → właściwości → Połączenie taryfowe), menu → **Odśwież teraz** | Nowe zdjęcia się nie pobierają (log: `Sync stopped (metered connection)`), rotacja z bufora działa; po powrocie do sieci bez limitu pobieranie rusza |
+| `settings.json` z M2 (pole `serverUrl`) | Po aktualizacji aplikacji adres jest pierwszym na liście, bez warunku sieci; połączenie działa bez ponownego logowania |
+| Profil sieci i aplikacja bez zgody na lokalizację (Ustawienia → Prywatność → Lokalizacja wyłączona) | **Dodaj bieżącą sieć** i przełączanie adresów działają tak samo |
+
 ## Ręczne sprawdzenie M2 na Windows (połączenie z Immich)
 
 Do czasu kreatora (M4) połączenie ustawia się w prostym, tymczasowym oknie.
 
 1. Pobierz plik `.exe` z artefaktów CI (jak w punkcie 1 sekcji M1 poniżej) i uruchom go.
 2. Prawy klik na ikonie w zasobniku → **Połącz z Immich…**
-3. Wpisz adres serwera (np. `https://photos.example.com` albo `http://192.168.1.10:2283`).
+3. Kliknij **Dodaj…** i wpisz adres serwera (np. `https://photos.example.com` albo `http://192.168.1.10:2283`).
 4. Wybierz **E-mail i hasło** albo **Klucz API**, wpisz dane i kliknij **Połącz**.
 5. Zaznacz albumy i/lub **Ulubione zdjęcia**, wybierz jakość i kliknij **Zapisz**. Pierwsze zdjęcie powinno pojawić się na pulpicie w ciągu kilku sekund.
 
@@ -110,7 +134,7 @@ Lista kontrolna:
 | Zły adres albo wyłączony serwer | Komunikat „Serwer nie odpowiada…” albo „Pod tym adresem nie odpowiada serwer Immich…” |
 | Klucz API tylko z `album.read` | Komunikat z nazwami brakujących uprawnień |
 | **Otwórz stronę kluczy API** | Przeglądarka otwiera stronę kluczy API w Immich (CON-2) |
-| Adres `http://…` | Ostrzeżenie o połączeniu bez szyfrowania przed połączeniem |
+| Adres `http://…` | Ostrzeżenie o połączeniu bez szyfrowania przy dodawaniu adresu |
 | Serwer z certyfikatem self-signed (`https://…`) | Okno z odciskiem SHA-256; po akceptacji połączenie działa, a odcisk jest w `trustedCertificates` |
 | Album udostępniony Ci przez innego użytkownika | Jest na liście z dopiskiem „udostępnia …”; jego zdjęcia trafiają na pulpit |
 | Tylko **Ulubione zdjęcia** | Na pulpicie pojawiają się wyłącznie Twoje ulubione |

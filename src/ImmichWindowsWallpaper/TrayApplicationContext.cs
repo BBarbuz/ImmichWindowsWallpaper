@@ -1,6 +1,7 @@
 using ImmichWindowsWallpaper.Core;
 using ImmichWindowsWallpaper.Core.Engine;
 using ImmichWindowsWallpaper.Core.Logging;
+using ImmichWindowsWallpaper.Core.Network;
 using ImmichWindowsWallpaper.Core.State;
 using ImmichWindowsWallpaper.Resources;
 
@@ -22,6 +23,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly ToolStripMenuItem _refreshItem;
     private readonly SynchronizationContext _uiContext;
     private ConnectForm? _connectForm;
+    private EngineStatus? _engineStatus;
+    private ConnectionStatus _connection = ConnectionStatus.NotConfigured;
 
     /// <param name="host">null w teście dymnym: tylko budowa menu, bez silnika.</param>
     public TrayApplicationContext(AppHost? host)
@@ -62,6 +65,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (host is not null)
         {
             host.Engine.StatusChanged += OnStatusChanged;
+            host.Router.StatusChanged += OnConnectionChanged;
+            _connection = host.Router.Status;
             _ = StartAsync(host);
         }
     }
@@ -73,6 +78,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             if (_host is not null)
             {
                 _host.Engine.StatusChanged -= OnStatusChanged;
+                _host.Router.StatusChanged -= OnConnectionChanged;
             }
 
             _notifyIcon.Visible = false;
@@ -115,12 +121,45 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
     }
 
+    private void OnConnectionChanged(object? sender, ConnectionStatus status)
+    {
+        try
+        {
+            _uiContext.Post(_ => ApplyConnection(status), null);
+        }
+        catch (InvalidOperationException)
+        {
+            // Pętla komunikatów już zakończona.
+        }
+    }
+
+    private void ApplyConnection(ConnectionStatus status)
+    {
+        _connection = status;
+        if (_engineStatus is { } engine)
+        {
+            ApplyStatus(engine);
+        }
+    }
+
+    /// <summary>NET-8: aktywny adres serwera w podpowiedzi ikony.</summary>
+    private static string? ConnectionLine(ConnectionStatus connection) => connection.State switch
+    {
+        ConnectionState.Connected when connection.Address is { } address => Strings.Format(Strings.TooltipConnected, address.Name),
+        ConnectionState.Offline => Strings.TooltipOffline,
+        ConnectionState.Checking when connection.Address is { } remembered => Strings.Format(Strings.TooltipConnecting, remembered.Name),
+        ConnectionState.Checking => Strings.TooltipCheckingConnection,
+        _ => null,
+    };
+
     private void ApplyStatus(EngineStatus status)
     {
         if (_notifyIcon.Icon is null)
         {
             return;
         }
+
+        _engineStatus = status;
 
         _pauseItem.Visible = !status.IsPaused;
         _resumeItem.Visible = status.IsPaused;
@@ -142,7 +181,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
             line = status.CachedPhotos == 0 ? Strings.TooltipNoPhotos : Strings.Format(Strings.TooltipPhotosInCache, status.CachedPhotos);
         }
 
-        var text = $"{AppInfo.ProductName}\n{line}";
+        var connection = ConnectionLine(_connection);
+        var text = connection is null ? $"{AppInfo.ProductName}\n{line}" : $"{AppInfo.ProductName}\n{connection}\n{line}";
         _notifyIcon.Text = text.Length > MaxTooltipLength ? text[..MaxTooltipLength] : text;
     }
 

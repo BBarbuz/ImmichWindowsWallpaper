@@ -101,9 +101,6 @@ Sprawdź, czy można zapisywać w folderze %LOCALAPPDATA%\ImmichWindowsWallpaper
   <data name="ConnectConnecting" xml:space="preserve">
     <value>Łączenie…</value>
   </data>
-  <data name="ConnectConnected" xml:space="preserve">
-    <value>Połączono z Immich {0}. Wybierz, co pokazywać:</value>
-  </data>
   <data name="ConnectFavorites" xml:space="preserve">
     <value>Ulubione zdjęcia</value>
   </data>
@@ -202,5 +199,83 @@ Zaufać nowemu certyfikatowi?</value>
   </data>
   <data name="ErrorNeedCredentials" xml:space="preserve">
     <value>Wpisz e-mail i hasło albo klucz API.</value>
+  </data>
+  <data name="ConnectAddressesLabel" xml:space="preserve">
+    <value>Adresy serwera (używany jest najwyższy, który odpowiada)</value>
+  </data>
+  <data name="AddressColumnName" xml:space="preserve">
+    <value>Nazwa</value>
+  </data>
+  <data name="AddressColumnUrl" xml:space="preserve">
+    <value>Adres</value>
+  </data>
+  <data name="AddressColumnNetwork" xml:space="preserve">
+    <value>Sieć</value>
+  </data>
+  <data name="AddressAnyNetwork" xml:space="preserve">
+    <value>dowolna</value>
+  </data>
+  <data name="AddressAdd" xml:space="preserve">
+    <value>Dodaj…</value>
+  </data>
+  <data name="AddressEdit" xml:space="preserve">
+    <value>Edytuj…</value>
+  </data>
+  <data name="AddressRemove" xml:space="preserve">
+    <value>Usuń</value>
+  </data>
+  <data name="AddressUp" xml:space="preserve">
+    <value>W górę</value>
+  </data>
+  <data name="AddressDown" xml:space="preserve">
+    <value>W dół</value>
+  </data>
+  <data name="AddressAddCurrentNetwork" xml:space="preserve">
+    <value>Dodaj bieżącą sieć</value>
+  </data>
+  <data name="AddressAnyNetworkButton" xml:space="preserve">
+    <value>Dowolna sieć</value>
+  </data>
+  <data name="AddressNetworkHint" xml:space="preserve">
+    <value>Adres z siecią jest używany tylko w tej sieci. Sieć jest rozpoznawana po profilu Windows i routerze, bez dostępu do lokalizacji. Przykład: adres LAN tylko w domu, domena albo adres Tailscale wszędzie.</value>
+  </data>
+  <data name="AddressNeedsNetworkWarning" xml:space="preserve">
+    <value>„{0}” używa HTTP pod adresem lokalnym i nie jest powiązany z siecią. W innej sieci pod tym adresem może być inne urządzenie, które dostałoby klucz API. Będąc w sieci domowej, zaznacz adres i kliknij „Dodaj bieżącą sieć”.</value>
+  </data>
+  <data name="AddressNoNetwork" xml:space="preserve">
+    <value>Komputer nie jest połączony z siecią z routerem.</value>
+  </data>
+  <data name="AddressDialogTitle" xml:space="preserve">
+    <value>Adres serwera</value>
+  </data>
+  <data name="AddressDialogName" xml:space="preserve">
+    <value>Nazwa (np. Dom – LAN)</value>
+  </data>
+  <data name="AddressDialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ErrorNoAddresses" xml:space="preserve">
+    <value>Dodaj co najmniej jeden adres serwera.</value>
+  </data>
+  <data name="ErrorNoAddressAnswers" xml:space="preserve">
+    <value>Żaden adres serwera nie odpowiada w tej sieci. Sprawdź adresy, przypisane sieci i połączenie.</value>
+  </data>
+  <data name="ConnectConnectedVia" xml:space="preserve">
+    <value>Połączono z Immich {0} przez „{1}”. Wybierz, co pokazywać:</value>
+  </data>
+  <data name="ConnectSkipMetered" xml:space="preserve">
+    <value>Nie pobieraj nowych zdjęć na połączeniu taryfowym</value>
+  </data>
+  <data name="TooltipConnected" xml:space="preserve">
+    <value>Połączono: {0}</value>
+  </data>
+  <data name="TooltipOffline" xml:space="preserve">
+    <value>Offline – zdjęcia z bufora</value>
+  </data>
+  <data name="TooltipConnecting" xml:space="preserve">
+    <value>Łączenie: {0}…</value>
+  </data>
+  <data name="TooltipCheckingConnection" xml:space="preserve">
+    <value>Sprawdzanie połączenia…</value>
   </data>
 </root>

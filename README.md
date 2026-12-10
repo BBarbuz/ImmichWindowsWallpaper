@@ -2,15 +2,15 @@
 
 Set your Windows desktop wallpaper from an Immich album. A small system tray app that changes your wallpaper on a schedule using photos from one or more albums on your own [Immich](https://immich.app) server, and keeps working offline.
 
-> **Status: early development.** There is no release yet. The first preview release (0.1.0) is planned after the installer milestone. Not affiliated with the Immich project.
+> **Status: early development.** The first preview release is 0.1.0. Not affiliated with the Immich project.
 
 ## Install
 
-_Coming soon._
+- **Installer:** `ImmichWindowsWallpaper-Setup-<version>-x64.exe` (or `-arm64.exe` for ARM PCs) from [GitHub Releases](../../releases). No administrator rights needed: it installs for your user only into `%LOCALAPPDATA%\Programs\ImmichWindowsWallpaper`, adds a Start menu shortcut and starts the app with Windows (you can turn that off during setup or later in the settings). Updates install over the running app and keep your settings.
+- **Portable:** `ImmichWindowsWallpaper-<version>-portable-<arch>.zip`. Unzip anywhere and run `ImmichWindowsWallpaper.exe`; settings, cache and logs stay in a `data` folder next to it (the file named `portable` switches this on). The API key is encrypted for your Windows account, so after moving the folder to another PC or user you sign in again. Notifications in the portable version have no buttons, and updates open the release page instead of installing.
+- **winget:** `winget install ImmichWindowsWallpaper` _(coming soon)_.
 
-- **winget:** `winget install ImmichWindowsWallpaper`
-- **Installer:** `ImmichWindowsWallpaper-Setup-<version>.exe` from [GitHub Releases](../../releases). No administrator rights needed.
-- **Portable:** `ImmichWindowsWallpaper-<version>-portable-<arch>.zip`.
+Uninstall from **Settings → Apps → Installed apps**. Your previous wallpaper comes back, and you are asked whether to delete settings and cached photos (kept by default; a silent uninstall such as `winget uninstall` always keeps them).
 
 Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to install: the .NET runtime is bundled.
 
@@ -51,7 +51,14 @@ Because the key cannot download original files, the "High" quality uses the full
 
 ## Windows shows a SmartScreen warning
 
-_Will be completed with the first release._ Releases before 1.0 are not code-signed, so Windows may show "Windows protected your PC". Click **More info → Run anyway** and verify the file against `SHA256SUMS.txt` from the release. Installing with winget avoids the browser warning. Releases from 1.0 on are signed (see [CODE_SIGNING.md](CODE_SIGNING.md)).
+Releases before 1.0 are not code-signed, so your browser may warn about the download and Windows may show "Windows protected your PC" when you run it. Click **More info → Run anyway**.
+
+Before that, you can check that the file is exactly the one built by GitHub Actions from this repository:
+
+- Compare its checksum with `SHA256SUMS.txt` from the same release. In PowerShell: `Get-FileHash .\ImmichWindowsWallpaper-Setup-0.1.0-x64.exe` must print the same SHA256 value as the line for that file.
+- Or, with the [GitHub CLI](https://cli.github.com): `gh attestation verify .\ImmichWindowsWallpaper-Setup-0.1.0-x64.exe --repo BBarbuz/ImmichWindowsWallpaper`.
+
+Installing with winget avoids the browser warning. Releases from 1.0 on are signed (see [CODE_SIGNING.md](CODE_SIGNING.md)).
 
 ## Building from source
 
@@ -64,6 +71,14 @@ dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64
 ```
 
 The app project targets Windows; `ImmichWindowsWallpaper.Core` and its tests also build and run on Linux.
+
+The installer and the portable ZIP are built with [Inno Setup 6](https://jrsoftware.org/isinfo.php) (Windows):
+
+```powershell
+./build/Build-Package.ps1 -Rid win-x64 -Version 0.1.0
+```
+
+The files are written to `dist`. Releases are built by GitHub Actions from a `v<version>` tag (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## License
 

@@ -67,6 +67,10 @@ Logika, którą da się przetestować, trafia do `.Core`. Projekt UI ma być cie
 - Tylko testy adapterów Windows: `dotnet test --project tests/ImmichWindowsWallpaper.Tests` (test zmieniający tapetę wymaga `IWW_TEST_ALLOW_WALLPAPER_CHANGE=1`, test pokazujący powiadomienie Windows `IWW_TEST_ALLOW_NOTIFICATIONS=1`; szczegóły w `docs/TESTING.md`)
 - Publikacja: `dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64` (albo `win-arm64`); self-contained i single-file są ustawione w pliku projektu dla publikacji z RID
 - Test dymny opublikowanego pliku: `ImmichWindowsWallpaper.exe --smoke-test` (kod wyjścia 0 = start OK)
+- Paczki (exe, instalator Inno Setup, ZIP przenośny) dla jednej architektury, tylko Windows z Inno Setup 6: `./build/Build-Package.ps1 -Rid win-x64 -Version 0.1.0` (wynik w `dist`; Inno Setup instaluje `./build/Install-InnoSetup.ps1`)
+- Test instalatora (instalacja, aktualizacja, deinstalacja, wersja przenośna): `./installer/tests/Test-Installer.ps1 -Installer dist/<instalator> -Portable dist/<zip> -ExpectedVersion <wersja>`; na czystym Windows: `./installer/sandbox/Start-SandboxTest.ps1` (Windows Sandbox)
+- Polecenia dla instalatora: `ImmichWindowsWallpaper.exe --exit` (zamyka działającą kopię), `--uninstall` (zamyka i przywraca poprzednią tapetę)
+- Wydanie: tag `v<wersja>` uruchamia `.github/workflows/release.yml` i tworzy szkic wydania; opis w `docs/RELEASING.md`
 - Zrzuty okien (jasny/ciemny, 100%/200%, PL/EN): uruchamiają się z testami adapterów Windows; katalog wyjściowy ze zmiennej `IWW_SCREENSHOTS_DIR` (w CI artefakt `window-screenshots`)
 - Testy integracyjne z Immich w Dockerze: `IMMICH_VERSION=v3.4.2 docker compose -f tests/ImmichWindowsWallpaper.IntegrationTests/docker/compose.yml up -d`, potem `IWW_IMMICH_URL=http://localhost:2283 dotnet test --project tests/ImmichWindowsWallpaper.IntegrationTests` (bez zmiennej testy są pomijane)
 

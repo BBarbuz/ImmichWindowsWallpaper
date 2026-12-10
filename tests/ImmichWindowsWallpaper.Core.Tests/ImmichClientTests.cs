@@ -129,11 +129,11 @@ public sealed class ImmichClientTests : IDisposable
     public async Task ALB1_Albums_OwnedAndShared_AreMerged_ForV2AndV3()
     {
         // v2: bez parametrów tylko własne, z shared=true udostępnione (także własne udostępnione); v3: zawsze wszystkie.
-        _server.Json("GET albums", $$$"""[{"id":"{{{Id(1)}}}","albumName":"Wakacje","assetCount":10,"shared":true,"owner":{"name":"Ja"}}]""");
+        _server.Json("GET albums", $$$"""[{"id":"{{{Id(1)}}}","albumName":"Wakacje","assetCount":10,"shared":true,"owner":{"name":"Ja"},"albumThumbnailAssetId":"{{{Id(9)}}}"}]""");
         _server.Json(
             "GET albums?shared=true",
             $$$"""
-            [{"id":"{{{Id(1)}}}","albumName":"Wakacje","assetCount":10,"shared":true,"owner":{"name":"Ja"}},
+            [{"id":"{{{Id(1)}}}","albumName":"Wakacje","assetCount":10,"shared":true,"owner":{"name":"Ja"},"albumThumbnailAssetId":"{{{Id(9)}}}"},
              {"id":"{{{Id(2)}}}","albumName":"Ania","assetCount":3,"shared":true,"albumUsers":[{"user":{"name":"Ania"}},{"user":{"name":"Ja"}}]},
              {"id":"not-a-uuid","albumName":"Zły","assetCount":1,"shared":true}]
             """);
@@ -143,6 +143,19 @@ public sealed class ImmichClientTests : IDisposable
         Assert.Equal([Id(2), Id(1)], albums.Select(a => a.Id));
         Assert.Equal("Ania", albums[0].OwnerName);
         Assert.Equal(10, albums[1].AssetCount);
+        Assert.Null(albums[0].CoverAssetId);
+        Assert.Equal(Id(9), albums[1].CoverAssetId);
+    }
+
+    [Fact]
+    public async Task ALB1_SmallThumbnail_IsRequestedWithThumbnailSize()
+    {
+        _server.Route($"GET assets/{Id(9)}/thumbnail?size=thumbnail", _ => FakeImmichServer.Image([1, 2, 3], "image/webp"));
+        using var destination = new MemoryStream();
+
+        await Client().DownloadSmallThumbnailAsync(Id(9), destination, TestContext.Current.CancellationToken);
+
+        Assert.Equal([1, 2, 3], destination.ToArray());
     }
 
     [Fact]

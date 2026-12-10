@@ -241,7 +241,8 @@ public sealed partial class ImmichClient
                 a.AlbumName ?? string.Empty,
                 a.AssetCount,
                 a.Shared,
-                a.Owner?.Name ?? (a.AlbumUsers is { Count: > 0 } users ? users[0].User?.Name : null)))
+                a.Owner?.Name ?? (a.AlbumUsers is { Count: > 0 } users ? users[0].User?.Name : null),
+                IsValidId(a.AlbumThumbnailAssetId) ? a.AlbumThumbnailAssetId : null))
             .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
@@ -311,6 +312,24 @@ public sealed partial class ImmichClient
         }
 
         return ImmichImageSize.Preview;
+    }
+
+    /// <summary>
+    /// ALB-1: mała miniatura (<c>size=thumbnail</c>, ok. 250 px) do listy albumów w kreatorze. Serwer zwraca zwykle WebP,
+    /// więc wywołujący sprawdza format i w razie potrzeby konwertuje.
+    /// </summary>
+    public async Task DownloadSmallThumbnailAsync(string assetId, Stream destination, CancellationToken cancellationToken)
+    {
+        if (!IsValidId(assetId))
+        {
+            throw new ArgumentException("Invalid asset id.", nameof(assetId));
+        }
+
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!await DownloadThumbnailAsync(assetId, "thumbnail", destination, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ImmichException(ImmichErrorKind.UnexpectedResponse, "Thumbnail request was redirected.");
+        }
     }
 
     /// <summary>Identyfikatory z serwera trafiają do adresów i nazw plików, więc muszą mieć postać UUID.</summary>

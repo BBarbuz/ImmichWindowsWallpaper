@@ -2,7 +2,8 @@ namespace ImmichWindowsWallpaper.Core.Immich;
 
 /// <summary>ALB-1: album do wyboru, własny albo udostępniony przez innego użytkownika.</summary>
 /// <param name="OwnerName">Nazwa właściciela, jeśli serwer ją podaje.</param>
-public sealed record ImmichAlbum(string Id, string Name, int AssetCount, bool Shared, string? OwnerName);
+/// <param name="CoverAssetId">Zdjęcie okładki (<c>albumThumbnailAssetId</c>), do miniatury w kreatorze; null dla pustego albumu.</param>
+public sealed record ImmichAlbum(string Id, string Name, int AssetCount, bool Shared, string? OwnerName, string? CoverAssetId = null);
 
 /// <summary>DL-1: rozmiar obrazu pobieranego z serwera.</summary>
 public enum ImmichImageSize

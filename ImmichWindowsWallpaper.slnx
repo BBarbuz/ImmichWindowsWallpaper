@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ImmichWindowsWallpaper.Core/ImmichWindowsWallpaper.Core.csproj" />
+    <Project Path="src/ImmichWindowsWallpaper/ImmichWindowsWallpaper.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ImmichWindowsWallpaper.Core.Tests/ImmichWindowsWallpaper.Core.Tests.csproj" />
+  </Folder>
+</Solution>

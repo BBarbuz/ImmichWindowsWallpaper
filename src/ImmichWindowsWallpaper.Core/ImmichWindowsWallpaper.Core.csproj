@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Cała logika bez UI. Celowo net10.0 (bez -windows): projekt musi się budować i testować na Linuksie,
+    bo testy integracyjne z Immich w Dockerze (M2) działają na runnerze ubuntu.
+    Funkcje specyficzne dla Windows są tu tylko jako interfejsy; implementacje są w projekcie aplikacji.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ImmichWindowsWallpaper.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ImmichWindowsWallpaper.Core.Tests" />
+  </ItemGroup>
+</Project>

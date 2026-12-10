@@ -60,7 +60,10 @@ Logika, którą da się przetestować, trafia do `.Core`. Projekt UI ma być cie
 ## Polecenia
 
 - Build: `dotnet build -c Release`
-- Testy: `dotnet test`
-- Publikacja (przykład): `dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`
+- Testy: `dotnet test` (xUnit v3 przez Microsoft.Testing.Platform, ustawione w `global.json`)
+- Testy z raportem TRX: `dotnet test -c Release --report-xunit-trx --results-directory TestResults`
+- Tylko testy `.Core` (działa też na Linuksie): `dotnet test --project tests/ImmichWindowsWallpaper.Core.Tests`
+- Publikacja: `dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64` (albo `win-arm64`); self-contained i single-file są ustawione w pliku projektu dla publikacji z RID
+- Test dymny opublikowanego pliku: `ImmichWindowsWallpaper.exe --smoke-test` (kod wyjścia 0 = start OK)
 
 Uzupełniaj tę sekcję, gdy pojawią się nowe skrypty.

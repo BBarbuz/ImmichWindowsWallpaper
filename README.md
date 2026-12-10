@@ -1,0 +1,57 @@
+# ImmichWindowsWallpaper
+
+Set your Windows desktop wallpaper from an Immich album. A small system tray app that changes your wallpaper on a schedule using photos from one or more albums on your own [Immich](https://immich.app) server, and keeps working offline.
+
+> **Status: early development.** There is no release yet. The first preview release (0.1.0) is planned after the installer milestone. Not affiliated with the Immich project.
+
+## Install
+
+_Coming soon._
+
+- **winget:** `winget install ImmichWindowsWallpaper`
+- **Installer:** `ImmichWindowsWallpaper-Setup-<version>.exe` from [GitHub Releases](../../releases). No administrator rights needed.
+- **Portable:** `ImmichWindowsWallpaper-<version>-portable-<arch>.zip`.
+
+Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to install: the .NET runtime is bundled.
+
+> Windows 10 22H2 is no longer supported by Microsoft (mainstream support ended in October 2025), and .NET 10 does not officially list it. The app is expected to work on it, because it shares its codebase with Windows 10 21H2 LTSC, which .NET 10 supports, but Windows 11 is recommended.
+
+## Features (planned for 1.0)
+
+- Photos from one or more Immich albums, including albums shared with you.
+- Interval from 1 minute to 24 hours, random order without repeats.
+- Works offline: photos come from a local cache, so the wallpaper keeps changing without a network, after sleep, hibernation and restart.
+- Several addresses for one server (LAN, Tailscale, public). The app picks the one that works on the current network, without location permission.
+- Sign in with email and password (the app creates a limited API key and never stores your password) or paste an API key.
+- Polish and English UI.
+- No telemetry. The app only talks to your Immich server and, optionally, to GitHub Releases to check for updates.
+
+## API key permissions
+
+The app needs only these API key permissions:
+
+- `album.read`
+- `asset.read`
+- `asset.view`
+
+It never needs write or delete permissions.
+
+## Windows shows a SmartScreen warning
+
+_Will be completed with the first release._ Releases before 1.0 are not code-signed, so Windows may show "Windows protected your PC". Click **More info → Run anyway** and verify the file against `SHA256SUMS.txt` from the release. Installing with winget avoids the browser warning. Releases from 1.0 on are signed (see [CODE_SIGNING.md](CODE_SIGNING.md)).
+
+## Building from source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```bash
+dotnet build -c Release
+dotnet test
+dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64
+```
+
+The app project targets Windows; `ImmichWindowsWallpaper.Core` and its tests also build and run on Linux.
+
+## License
+
+[MIT](LICENSE). Not affiliated with the Immich project.

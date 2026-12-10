@@ -1,0 +1,4 @@
+# Ustawienia dla projektów testowych.
+[*.cs]
+# Nazwy testów zawierają ID wymagań i podkreślenia, np. CACHE1_DataDirectory_IsUnderGivenLocalAppData.
+dotnet_diagnostic.CA1707.severity = none

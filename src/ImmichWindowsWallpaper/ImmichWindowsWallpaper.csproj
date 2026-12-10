@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cienka warstwa UI: zasobnik, kreator, ustawienia, powiadomienia oraz implementacje adapterów Windows. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Celowo bez wersji Windows SDK w TFM (net10.0-windows10.0.x), żeby nie dociągać projekcji WinRT.
+         Docelowo Windows 10 22H2 (19045) i Windows 11. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>ImmichWindowsWallpaper</RootNamespace>
+    <AssemblyName>ImmichWindowsWallpaper</AssemblyName>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <!-- Tylko angielskie i polskie zasoby satelitarne frameworka. -->
+    <SatelliteResourceLanguages>en;pl</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Publikacja: self-contained, jeden plik .exe, bez kompresji i bez przycinania. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Bez kompresji i pakowania: mniej fałszywych alarmów antywirusów. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <!-- Nic nie jest rozpakowywane do %TEMP% przy starcie. -->
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+    <!-- WinForms nie wspiera przycinania. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ImmichWindowsWallpaper.Core\ImmichWindowsWallpaper.Core.csproj" />
+  </ItemGroup>
+</Project>

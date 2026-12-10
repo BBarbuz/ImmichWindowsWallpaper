@@ -1,0 +1,10 @@
+<Project>
+  <!-- Centralne zarządzanie wersjami pakietów NuGet. Każda nowa zależność wymaga uzasadnienia i licencji zgodnej z MIT. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup Label="Tylko testy (nie trafiają do wydania)">
+    <!-- xUnit v3, Apache-2.0. Uruchamiany przez Microsoft.Testing.Platform (global.json). -->
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

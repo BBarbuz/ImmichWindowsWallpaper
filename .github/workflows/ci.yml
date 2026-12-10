@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [master, "claude/**", "m[0-9]*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  NUGET_XMLDOC_MODE: skip
+
+jobs:
+  build-test:
+    name: Build and test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore ImmichWindowsWallpaper.slnx
+
+      - name: Build
+        run: dotnet build ImmichWindowsWallpaper.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution ImmichWindowsWallpaper.slnx -c Release --no-build --report-xunit-trx --results-directory TestResults
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-results-windows
+          path: TestResults
+          retention-days: 7
+
+  publish:
+    name: Publish (${{ matrix.rid }})
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish single-file
+        run: dotnet publish src/ImmichWindowsWallpaper -c Release -r ${{ matrix.rid }} -o publish/${{ matrix.rid }}
+
+      - name: Verify single-file output
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem publish/${{ matrix.rid }} -File | Where-Object Extension -ne '.pdb'
+          $files | Format-Table Name, Length
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'ImmichWindowsWallpaper.exe') {
+            throw "Expected exactly one file (ImmichWindowsWallpaper.exe), got: $($files.Name -join ', ')"
+          }
+
+      - name: Smoke test (x64 only)
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $p = Start-Process publish/win-x64/ImmichWindowsWallpaper.exe -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ImmichWindowsWallpaper-${{ matrix.rid }}
+          path: publish/${{ matrix.rid }}/ImmichWindowsWallpaper.exe
+          retention-days: 7
+
+  core-linux:
+    # .Core musi zostać wieloplatformowy: testy integracyjne z Immich w Dockerze (M2) działają na Linuksie.
+    name: Core tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test Core
+        run: dotnet test --project tests/ImmichWindowsWallpaper.Core.Tests -c Release

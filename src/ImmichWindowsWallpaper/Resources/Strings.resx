@@ -62,4 +62,145 @@
 
 Check that the folder %LOCALAPPDATA%\ImmichWindowsWallpaper can be written to, then start the app again.</value>
   </data>
+  <data name="TrayConnect" xml:space="preserve">
+    <value>Connect to Immich…</value>
+  </data>
+  <data name="ConnectTitle" xml:space="preserve">
+    <value>Connect to Immich</value>
+  </data>
+  <data name="ConnectServerLabel" xml:space="preserve">
+    <value>Immich server address</value>
+  </data>
+  <data name="ConnectServerExample" xml:space="preserve">
+    <value>Example: https://photos.example.com or http://192.168.1.10:2283</value>
+  </data>
+  <data name="ConnectModePassword" xml:space="preserve">
+    <value>E-mail and password (the app creates an API key; the password is not saved)</value>
+  </data>
+  <data name="ConnectModeApiKey" xml:space="preserve">
+    <value>API key (for SSO/OAuth accounts)</value>
+  </data>
+  <data name="ConnectEmail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="ConnectPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="ConnectApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="ConnectApiKeyHint" xml:space="preserve">
+    <value>Required permissions: album.read, asset.read, asset.view. Leave empty to keep the saved key.</value>
+  </data>
+  <data name="ConnectOpenApiKeysPage" xml:space="preserve">
+    <value>Open the API keys page</value>
+  </data>
+  <data name="ConnectButton" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="ConnectConnecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="ConnectConnected" xml:space="preserve">
+    <value>Connected to Immich {0}. Choose what to show:</value>
+  </data>
+  <data name="ConnectFavorites" xml:space="preserve">
+    <value>Favorite photos</value>
+  </data>
+  <data name="ConnectAlbumItem" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ConnectAlbumSharedItem" xml:space="preserve">
+    <value>{0} ({1}) – shared by {2}</value>
+  </data>
+  <data name="ConnectQuality" xml:space="preserve">
+    <value>Download quality</value>
+  </data>
+  <data name="QualityAuto" xml:space="preserve">
+    <value>Automatic (high for monitors wider than 2560 px)</value>
+  </data>
+  <data name="QualityStandard" xml:space="preserve">
+    <value>Standard (server preview, about 1440 px)</value>
+  </data>
+  <data name="QualityHigh" xml:space="preserve">
+    <value>High (full size if the server generates it)</value>
+  </data>
+  <data name="ConnectSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ConnectCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ConnectSelectSomething" xml:space="preserve">
+    <value>Choose at least one album or favorite photos.</value>
+  </data>
+  <data name="ConnectSaveFailed" xml:space="preserve">
+    <value>The settings could not be saved: {0}</value>
+  </data>
+  <data name="HttpWarningTitle" xml:space="preserve">
+    <value>Unencrypted connection</value>
+  </data>
+  <data name="HttpWarningMessage" xml:space="preserve">
+    <value>The address uses HTTP. The API key (and the password when signing in) will be sent as plain text and could be intercepted on this network.
+
+Use HTTPS if possible. Continue with HTTP?</value>
+  </data>
+  <data name="CertificateTitle" xml:space="preserve">
+    <value>Untrusted certificate</value>
+  </data>
+  <data name="CertificateMessage" xml:space="preserve">
+    <value>The server {0} uses a certificate that Windows does not trust (for example a self-signed one).
+
+Issued to: {1}
+Issued by: {2}
+Valid until: {3}
+SHA-256 fingerprint:
+{4}
+
+Trust it only if the fingerprint matches your server's certificate. Trust this certificate for this address?</value>
+  </data>
+  <data name="CertificateChangedMessage" xml:space="preserve">
+    <value>WARNING: the certificate of {0} has changed since you accepted it. This happens when the certificate is renewed, but it can also mean someone is intercepting the connection.
+
+Issued to: {1}
+Issued by: {2}
+Valid until: {3}
+New SHA-256 fingerprint:
+{4}
+
+Trust the new certificate?</value>
+  </data>
+  <data name="ErrorInvalidAddress" xml:space="preserve">
+    <value>The server address is not valid. Example: https://photos.example.com</value>
+  </data>
+  <data name="ErrorUnreachable" xml:space="preserve">
+    <value>The server does not respond. Check the address, the port and the network connection.</value>
+  </data>
+  <data name="ErrorNotImmich" xml:space="preserve">
+    <value>No Immich server answers at this address. Check the address and the port.</value>
+  </data>
+  <data name="ErrorCertificate" xml:space="preserve">
+    <value>The server certificate was not accepted.</value>
+  </data>
+  <data name="ErrorInvalidCredentials" xml:space="preserve">
+    <value>Incorrect e-mail or password.</value>
+  </data>
+  <data name="ErrorInvalidApiKey" xml:space="preserve">
+    <value>The API key is not valid or has been deleted. Create a new key.</value>
+  </data>
+  <data name="ErrorMissingPermission" xml:space="preserve">
+    <value>The API key lacks permissions: {0}. Create a key with album.read, asset.read and asset.view.</value>
+  </data>
+  <data name="ErrorUnsupportedVersion" xml:space="preserve">
+    <value>Immich {0} is too old. Update the server to {1} or newer.</value>
+  </data>
+  <data name="ErrorServer" xml:space="preserve">
+    <value>The Immich server reported an error. Try again later.</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Unexpected server response: {0}</value>
+  </data>
+  <data name="ErrorNeedCredentials" xml:space="preserve">
+    <value>Enter the e-mail and password, or an API key.</value>
+  </data>
 </root>

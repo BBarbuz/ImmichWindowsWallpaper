@@ -4,3 +4,6 @@
 *.ps1 text eol=crlf
 *.png binary
 *.ico binary
+*.jpg binary
+*.mp4 binary
+*.webp binary

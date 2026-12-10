@@ -18,13 +18,17 @@ Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to insta
 
 ## Features (planned for 1.0)
 
-- Photos from one or more Immich albums, including albums shared with you.
+- Photos from one or more Immich albums, including albums shared with you, and/or your favorite photos.
 - Interval from 1 minute to 24 hours, random order without repeats.
 - Works offline: photos come from a local cache, so the wallpaper keeps changing without a network, after sleep, hibernation and restart.
 - Several addresses for one server (LAN, Tailscale, public). The app picks the one that works on the current network, without location permission.
 - Sign in with email and password (the app creates a limited API key and never stores your password) or paste an API key.
 - Polish and English UI.
 - No telemetry. The app only talks to your Immich server and, optionally, to GitHub Releases to check for updates.
+
+## Supported Immich versions
+
+Immich 2.0 or newer. Tested with 2.4.1 and 3.4.2.
 
 ## API key permissions
 
@@ -34,7 +38,9 @@ The app needs only these API key permissions:
 - `asset.read`
 - `asset.view`
 
-It never needs write or delete permissions.
+It never needs write or delete permissions. When you sign in with email and password, the app creates such a key for you (named `ImmichWindowsWallpaper – <computer name>`), signs out and forgets the password. If you use SSO/OAuth, create the key yourself in Immich (**Account Settings → API Keys → New API Key**), select the three permissions above and paste the key into the app.
+
+Because the key cannot download original files, the "High" quality uses the full-size image only when the server generates one (for example for RAW or HEIC photos); otherwise it uses the server preview.
 
 ## Windows shows a SmartScreen warning
 

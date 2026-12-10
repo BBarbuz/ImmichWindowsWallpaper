@@ -34,3 +34,30 @@ public sealed class PhotoSourceUnavailableException : Exception
     {
     }
 }
+
+/// <summary>Nie udało się pobrać jednego zdjęcia (np. podgląd jeszcze niewygenerowany). Pozostałe są pobierane dalej.</summary>
+public sealed class PhotoDownloadException : Exception
+{
+    public PhotoDownloadException()
+    {
+    }
+
+    public PhotoDownloadException(string message)
+        : base(message)
+    {
+    }
+
+    public PhotoDownloadException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// DL-4, NET-7: warunki pobierania nowych zdjęć (bateria, połączenie taryfowe). Rotacja z bufora działa zawsze.
+/// </summary>
+public interface IDownloadConditions
+{
+    /// <summary>null, gdy wolno pobierać; w przeciwnym razie powód do logu.</summary>
+    string? GetBlockingReason();
+}

@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using ImmichWindowsWallpaper.Core.Immich;
+
 namespace ImmichWindowsWallpaper.Core.Settings;
 
 /// <summary>
@@ -47,8 +50,30 @@ public sealed record AppSettings
     /// <summary>CON-7: klucz API zaszyfrowany DPAPI (Base64). Nigdy jawnym tekstem.</summary>
     public string? ProtectedApiKey { get; init; }
 
+    /// <summary>Adres serwera Immich, np. <c>https://photos.example.com/</c>. W M3 zastąpi go lista adresów (NET-1).</summary>
+    public string? ServerUrl { get; init; }
+
+    /// <summary>ALB-1: wybrane albumy (identyfikatory Immich).</summary>
+    public IReadOnlyList<string> AlbumIds { get; init; } = [];
+
+    /// <summary>Także ulubione zdjęcia właściciela klucza (zbiór, który w Immich nie jest albumem).</summary>
+    public bool IncludeFavorites { get; init; }
+
+    /// <summary>DL-1: jakość pobieranych zdjęć.</summary>
+    public DownloadQuality DownloadQuality { get; init; } = DownloadQuality.Auto;
+
+    /// <summary>CON-6: certyfikaty zaakceptowane przez użytkownika (TOFU).</summary>
+    public IReadOnlyList<TrustedCertificate> TrustedCertificates { get; init; } = [];
+
+    /// <summary>Czy skonfigurowano serwer Immich i co najmniej jeden zbiór zdjęć.</summary>
+    [JsonIgnore]
+    public bool HasImmichSource =>
+        !string.IsNullOrEmpty(ServerUrl) && !string.IsNullOrEmpty(ProtectedApiKey) && (AlbumIds.Count > 0 || IncludeFavorites);
+
+    [JsonIgnore]
     public TimeSpan Interval => TimeSpan.FromMinutes(IntervalMinutes);
 
+    [JsonIgnore]
     public RgbColor BackgroundRgb => RgbColor.ParseOrDefault(BackgroundColor);
 
     /// <summary>Zwraca kopię z wartościami poprawionymi do dozwolonych zakresów.</summary>
@@ -61,5 +86,32 @@ public sealed record AppSettings
         CacheMaxPhotos = Math.Max(CacheMaxPhotos, MinCacheMaxPhotos),
         CacheMaxBytes = Math.Max(CacheMaxBytes, MinCacheMaxBytes),
         LocalFolderPath = string.IsNullOrWhiteSpace(LocalFolderPath) ? null : LocalFolderPath,
+        ServerUrl = string.IsNullOrWhiteSpace(ServerUrl) ? null : ServerUrl.Trim(),
+        AlbumIds = [.. (AlbumIds ?? []).Where(ImmichClient.IsValidId).Distinct(StringComparer.OrdinalIgnoreCase)],
+        DownloadQuality = Enum.IsDefined(DownloadQuality) ? DownloadQuality : DownloadQuality.Auto,
+        TrustedCertificates = [.. (TrustedCertificates ?? [])
+            .Where(c => c is not null && !string.IsNullOrWhiteSpace(c.Endpoint) && !string.IsNullOrWhiteSpace(c.Sha256))
+            .DistinctBy(c => c.Endpoint, StringComparer.OrdinalIgnoreCase)],
     };
+
+    /// <summary>Porównanie po wartościach, także list (domyślne porównanie rekordu porównuje referencje list).</summary>
+    public bool Equals(AppSettings? other) =>
+        other is not null
+        && SchemaVersion == other.SchemaVersion
+        && IntervalMinutes == other.IntervalMinutes
+        && ChangeOnStartup == other.ChangeOnStartup
+        && ChangeOnUnlock == other.ChangeOnUnlock
+        && Fit == other.Fit
+        && BackgroundColor == other.BackgroundColor
+        && CacheMaxPhotos == other.CacheMaxPhotos
+        && CacheMaxBytes == other.CacheMaxBytes
+        && LocalFolderPath == other.LocalFolderPath
+        && ProtectedApiKey == other.ProtectedApiKey
+        && ServerUrl == other.ServerUrl
+        && (AlbumIds ?? []).SequenceEqual(other.AlbumIds ?? [], StringComparer.Ordinal)
+        && IncludeFavorites == other.IncludeFavorites
+        && DownloadQuality == other.DownloadQuality
+        && (TrustedCertificates ?? []).SequenceEqual(other.TrustedCertificates ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(IntervalMinutes, ServerUrl, ProtectedApiKey, LocalFolderPath, IncludeFavorites);
 }

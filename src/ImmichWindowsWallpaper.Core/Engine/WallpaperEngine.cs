@@ -30,12 +30,15 @@ public sealed class WallpaperEngine : IAsyncDisposable
     /// <summary>Ponowna próba zmiany tapety, gdy poprzednia się nie udała.</summary>
     public static readonly TimeSpan ChangeRetryInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>DL-4: najwyżej 2 pobrania równolegle.</summary>
+    public const int MaxParallelDownloads = 2;
+
     private const int MaxChangeAttempts = 3;
 
     private readonly PhotoCache _cache;
     private readonly JsonFileStore<AppState> _stateStore;
     private readonly IWallpaperSetter _setter;
-    private readonly IPhotoSource? _source;
+    private readonly IDownloadConditions? _downloadConditions;
     private readonly TimeProvider _time;
     private readonly Random _random;
     private readonly IAppLog _log;
@@ -45,10 +48,14 @@ public sealed class WallpaperEngine : IAsyncDisposable
     private readonly Lock _backgroundGate = new();
     private readonly List<Task> _background = [];
     private readonly Lock _timerGate = new();
+    private readonly Lock _syncGate = new();
+    private volatile IPhotoSource? _source;
+    private CancellationTokenSource? _syncCancellation;
     private AppSettings _settings;
     private AppState _state = new();
     private ITimer? _timer;
     private int _syncRunning;
+    private int _syncRequestedAgain;
     private volatile bool _started;
 
     public WallpaperEngine(
@@ -60,7 +67,8 @@ public sealed class WallpaperEngine : IAsyncDisposable
         IPhotoSource? source,
         TimeProvider time,
         Random random,
-        IAppLog log)
+        IAppLog log,
+        IDownloadConditions? downloadConditions = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings.Normalize();
@@ -70,6 +78,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _log = log ?? throw new ArgumentNullException(nameof(log));
+        _downloadConditions = downloadConditions;
         _originalBackupDirectory = originalBackupDirectory;
         _stateStore = new JsonFileStore<AppState>(
             stateFilePath,
@@ -235,6 +244,31 @@ public sealed class WallpaperEngine : IAsyncDisposable
         await NotifyAsync(ScheduleTrigger.SettingsChanged).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Nowe źródło zdjęć (np. inny serwer lub inne albumy). Trwająca synchronizacja starego źródła jest przerywana,
+    /// a nowa rusza od razu. ALB-5: stare zdjęcia zostają w rotacji, dopóki nie przyjdą pierwsze nowe.
+    /// </summary>
+    public async Task ReconfigureAsync(AppSettings settings, IPhotoSource? source)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            _settings = settings.Normalize();
+            _source = source;
+            _state.LastSyncAttemptUtc = null;
+            SaveStateLocked();
+            _log.Info(source is null ? "Photo source removed." : $"Photo source changed: {source.Name}.");
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        CancelRunningSync();
+        await NotifyAsync(ScheduleTrigger.SettingsChanged).ConfigureAwait(false);
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_shutdown.IsCancellationRequested)
@@ -243,6 +277,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
         }
 
         await _shutdown.CancelAsync().ConfigureAwait(false);
+        CancelRunningSync();
         lock (_timerGate)
         {
             _timer?.Dispose();
@@ -434,113 +469,252 @@ public sealed class WallpaperEngine : IAsyncDisposable
     /// <summary>
     /// ALB-3, CACHE-3, CACHE-5: synchronizacja różnicowa. Lista i pobieranie odbywają się bez blokady,
     /// a zmiany bufora i stanu pod blokadą, żeby nie skasować zdjęcia, które właśnie zostaje tapetą.
-    /// Gdy źródło jest nieosiągalne, nic nie jest usuwane.
+    /// Gdy źródło jest nieosiągalne, nic nie jest usuwane. Prośba o synchronizację w trakcie innej
+    /// (np. po zmianie albumów) uruchamia kolejną zaraz po bieżącej.
     /// </summary>
     private async Task SyncAsync()
     {
-        if (_source is null || Interlocked.Exchange(ref _syncRunning, 1) == 1)
+        var source = _source;
+        if (source is null)
         {
             return;
         }
 
-        var token = _shutdown.Token;
+        if (Interlocked.Exchange(ref _syncRunning, 1) == 1)
+        {
+            Volatile.Write(ref _syncRequestedAgain, 1);
+            return;
+        }
+
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        lock (_syncGate)
+        {
+            _syncCancellation = cancellation;
+        }
+
         try
         {
-            RaiseStatus();
-            await WithLockAsync(() =>
-            {
-                _state.LastSyncAttemptUtc = Now;
-                SaveStateLocked();
-            }).ConfigureAwait(false);
-
-            IReadOnlyList<PhotoSourceItem> items;
-            try
-            {
-                items = await _source.ListAsync(token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is PhotoSourceUnavailableException or IOException or UnauthorizedAccessException or HttpRequestException)
-            {
-                _log.Warn($"Photo source unavailable ({ex.Message}); showing photos from the cache.");
-                return;
-            }
-
-            SyncPlan plan = null!;
-            await WithLockAsync(() =>
-            {
-                var unshown = RotationPlanner.Unshown(_state.Rotation);
-                plan = SyncPlanner.Plan(items, _cache.Snapshot(), unshown, _state.CurrentPhotoId, Limits, _random);
-                _cache.Remove(plan.ToDelete);
-                _cache.MarkRemovedFromSource(plan.ToMarkRemoved);
-                RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
-                SaveStateLocked();
-            }).ConfigureAwait(false);
-
-            if (plan.ToDelete.Count + plan.ToMarkRemoved.Count > 0)
-            {
-                _log.Info($"Removed from source: {plan.ToDelete.Count} deleted, {plan.ToMarkRemoved.Count} pending (current wallpaper).");
-            }
-
-            var added = 0;
-            foreach (var item in plan.ToAdd)
-            {
-                token.ThrowIfCancellationRequested();
-                CacheEntry? entry;
-                try
-                {
-                    entry = await _cache.AddAsync(item.Id, (stream, ct) => _source.CopyToAsync(item, stream, ct), item.SizeBytes, token)
-                        .ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or PhotoSourceUnavailableException)
-                {
-                    _log.Warn($"Download of {item.Id} failed: {ex.Message}");
-                    continue;
-                }
-
-                if (entry is null)
-                {
-                    continue;
-                }
-
-                added++;
-                if (added == 1)
-                {
-                    // Pierwsze uruchomienie: tapeta pojawia się, gdy tylko w buforze jest pierwsze zdjęcie.
-                    await WithLockAsync(() =>
-                    {
-                        if (_state.CurrentPhotoId is null && !_state.Pause.IsActive(Now))
-                        {
-                            ChangeLocked("first photo");
-                        }
-                    }).ConfigureAwait(false);
-                    RaiseStatus();
-                }
-            }
-
-            await WithLockAsync(() =>
-            {
-                var protectedIds = _state.CurrentPhotoId is { } current
-                    ? new HashSet<string>(StringComparer.Ordinal) { current }
-                    : new HashSet<string>(StringComparer.Ordinal);
-
-                var evict = EvictionPolicy.Select(
-                    _cache.Snapshot(),
-                    Limits,
-                    protectedIds,
-                    RotationPlanner.Shown(_state.Rotation),
-                    sourceReachable: true);
-
-                _cache.Remove(evict);
-                RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
-                _state.LastSuccessfulSyncUtc = Now;
-                SaveStateLocked();
-                _log.Info($"Sync finished: {added} added, {evict.Count} evicted, {_cache.Count} photos in cache.");
-            }).ConfigureAwait(false);
+            await SyncCoreAsync(source, cancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!_shutdown.IsCancellationRequested)
+        {
+            _log.Info("Sync cancelled: the photo source has changed.");
         }
         finally
         {
+            lock (_syncGate)
+            {
+                _syncCancellation = null;
+            }
+
             Volatile.Write(ref _syncRunning, 0);
+            if (Interlocked.Exchange(ref _syncRequestedAgain, 0) == 1 && _source is not null)
+            {
+                RunInBackground(SyncAsync);
+            }
+
             ArmTimer();
             RaiseStatus();
+        }
+    }
+
+    private async Task SyncCoreAsync(IPhotoSource source, CancellationToken token)
+    {
+        RaiseStatus();
+        await WithLockAsync(() =>
+        {
+            _state.LastSyncAttemptUtc = Now;
+            SaveStateLocked();
+        }).ConfigureAwait(false);
+
+        IReadOnlyList<PhotoSourceItem> items;
+        try
+        {
+            items = await source.ListAsync(token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is PhotoSourceUnavailableException or IOException or UnauthorizedAccessException or HttpRequestException)
+        {
+            _log.Warn($"Photo source unavailable ({ex.Message}); showing photos from the cache.");
+            return;
+        }
+
+        var sourceIds = items.Select(i => i.Id).ToHashSet(StringComparer.Ordinal);
+        SyncPlan plan = null!;
+        await WithLockAsync(() =>
+        {
+            EnsureCurrent(source, token);
+            var unshown = RotationPlanner.Unshown(_state.Rotation);
+            plan = SyncPlanner.Plan(items, _cache.Snapshot(), unshown, _state.CurrentPhotoId, Limits, _random);
+            _cache.Remove(plan.ToDelete);
+            _cache.MarkRemovedFromSource(plan.ToMarkRemoved);
+            RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+            SaveStateLocked();
+        }).ConfigureAwait(false);
+
+        if (plan.ToDelete.Count + plan.ToMarkRemoved.Count > 0)
+        {
+            _log.Info($"Removed from source: {plan.ToDelete.Count} deleted, {plan.ToMarkRemoved.Count} pending (current wallpaper).");
+        }
+
+        if (plan.RemovalDeferred)
+        {
+            _log.Info("New photo selection: previous photos stay in rotation until the first new photo is downloaded.");
+        }
+
+        var (added, stopReason) = await DownloadAsync(source, plan, sourceIds, token).ConfigureAwait(false);
+
+        await WithLockAsync(() =>
+        {
+            EnsureCurrent(source, token);
+            if (plan.RemovalDeferred)
+            {
+                ApplyDeferredRemovalLocked(sourceIds);
+            }
+
+            var protectedIds = _state.CurrentPhotoId is { } current
+                ? new HashSet<string>(StringComparer.Ordinal) { current }
+                : new HashSet<string>(StringComparer.Ordinal);
+
+            var evict = EvictionPolicy.Select(
+                _cache.Snapshot(),
+                Limits,
+                protectedIds,
+                RotationPlanner.Shown(_state.Rotation),
+                sourceReachable: true);
+
+            _cache.Remove(evict);
+            RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+            if (stopReason is null)
+            {
+                _state.LastSuccessfulSyncUtc = Now;
+            }
+
+            SaveStateLocked();
+            _log.Info(stopReason is null
+                ? $"Sync finished: {added} added, {evict.Count} evicted, {_cache.Count} photos in cache."
+                : $"Sync stopped ({stopReason}): {added} added, {_cache.Count} photos in cache; retrying later.");
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>DL-4: najwyżej <see cref="MaxParallelDownloads"/> pobrania naraz; stop, gdy źródło zniknie albo warunki nie pozwalają.</summary>
+    private async Task<(int Added, string? StopReason)> DownloadAsync(
+        IPhotoSource source,
+        SyncPlan plan,
+        HashSet<string> sourceIds,
+        CancellationToken token)
+    {
+        var added = 0;
+        string? stopReason = null;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+        void Stop(string reason)
+        {
+            Interlocked.CompareExchange(ref stopReason, reason, null);
+            stop.Cancel();
+        }
+
+        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxParallelDownloads, CancellationToken = stop.Token };
+        try
+        {
+            await Parallel.ForEachAsync(plan.ToAdd, options, async (item, ct) =>
+            {
+                if (_downloadConditions?.GetBlockingReason() is { } blocked)
+                {
+                    Stop(blocked);
+                    return;
+                }
+
+                CacheEntry? entry;
+                try
+                {
+                    entry = await _cache.AddAsync(item.Id, (stream, c) => source.CopyToAsync(item, stream, c), item.SizeBytes, ct)
+                        .ConfigureAwait(false);
+                }
+                catch (PhotoSourceUnavailableException ex)
+                {
+                    Stop("source unavailable: " + ex.Message);
+                    return;
+                }
+                catch (Exception ex) when (ex is PhotoDownloadException or IOException or UnauthorizedAccessException or HttpRequestException)
+                {
+                    _log.Warn($"Download of {item.Id} failed: {ex.Message}");
+                    return;
+                }
+
+                if (entry is not null && Interlocked.Increment(ref added) == 1)
+                {
+                    await OnFirstPhotoAsync(source, plan.RemovalDeferred, sourceIds, token).ConfigureAwait(false);
+                }
+            }).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested && !token.IsCancellationRequested)
+        {
+        }
+
+        return (added, stopReason);
+    }
+
+    /// <summary>
+    /// Pierwsze zdjęcie z tej synchronizacji jest w buforze: przy pierwszym uruchomieniu tapeta pojawia się od razu,
+    /// a po zmianie albumu (ALB-5) stare zdjęcia są usuwane i tapeta zmienia się na nowe zdjęcie.
+    /// </summary>
+    private async Task OnFirstPhotoAsync(IPhotoSource source, bool removalDeferred, HashSet<string> sourceIds, CancellationToken token)
+    {
+        await WithLockAsync(() =>
+        {
+            EnsureCurrent(source, token);
+            var replaced = removalDeferred && ApplyDeferredRemovalLocked(sourceIds);
+            if ((replaced || _state.CurrentPhotoId is null) && !_state.Pause.IsActive(Now))
+            {
+                ChangeLocked(replaced ? "new photo selection" : "first photo");
+            }
+        }).ConfigureAwait(false);
+        RaiseStatus();
+    }
+
+    /// <summary>ALB-5: usuwa zdjęcia spoza nowego wyboru, ale tylko gdy w buforze jest już co najmniej jedno nowe.</summary>
+    private bool ApplyDeferredRemovalLocked(HashSet<string> sourceIds)
+    {
+        var cached = _cache.Snapshot();
+        if (!cached.Any(e => sourceIds.Contains(e.Id)))
+        {
+            return false;
+        }
+
+        var (toDelete, toMarkRemoved) = SyncPlanner.Removal(cached, sourceIds, _state.CurrentPhotoId);
+        if (toDelete.Count + toMarkRemoved.Count == 0)
+        {
+            return false;
+        }
+
+        _cache.Remove(toDelete);
+        _cache.MarkRemovedFromSource(toMarkRemoved);
+        RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+        SaveStateLocked();
+        _log.Info($"Previous photo selection removed: {toDelete.Count} deleted, {toMarkRemoved.Count} pending (current wallpaper).");
+        return true;
+    }
+
+    /// <summary>Wyniki synchronizacji starego źródła nie mogą zmienić bufora po zmianie źródła.</summary>
+    private void EnsureCurrent(IPhotoSource source, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!ReferenceEquals(_source, source))
+        {
+            throw new OperationCanceledException(token);
+        }
+    }
+
+    private void CancelRunningSync()
+    {
+        lock (_syncGate)
+        {
+            try
+            {
+                _syncCancellation?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
     }
 

@@ -44,14 +44,21 @@ public sealed class NotificationAdapterTests : IDisposable
     [Fact]
     public void UPD1_Authenticode_SignedRuntimeFile_IsAccepted_OnlyForItsPublisher()
     {
-        // Pliki środowiska .NET mają osadzony podpis Microsoft Corporation.
+        // Pliki środowiska .NET mają osadzony podpis Microsoftu (nazwa podpisującego zależy od certyfikatu, np. „.NET”).
         var signed = typeof(object).Assembly.Location;
         Assert.SkipWhen(string.IsNullOrEmpty(signed) || !File.Exists(signed), "Runtime file not found.");
+#pragma warning disable SYSLIB0057 // Tylko odczyt nazwy podpisującego do porównania.
+        using var certificate = new System.Security.Cryptography.X509Certificates.X509Certificate2(
+            System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(signed));
+#pragma warning restore SYSLIB0057
+        var publisher = certificate.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, forIssuer: false);
+        TestContext.Current.SendDiagnosticMessage($"Runtime signed by '{publisher}', issued by '{certificate.Issuer}'.");
+        Assert.Contains("Microsoft", certificate.Issuer, StringComparison.Ordinal);
 
-        Assert.Null(new AuthenticodeVerifier("Microsoft Corporation").Verify(signed));
+        Assert.Null(new AuthenticodeVerifier(publisher).Verify(signed));
         var wrong = new AuthenticodeVerifier(AuthenticodeVerifier.SignPathPublisher).Verify(signed);
         Assert.NotNull(wrong);
-        Assert.Contains("Microsoft Corporation", wrong, StringComparison.Ordinal);
+        Assert.Contains($"signed by '{publisher}'", wrong, StringComparison.Ordinal);
     }
 
     [Fact]

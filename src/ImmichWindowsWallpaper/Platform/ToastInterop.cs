@@ -12,6 +12,9 @@ internal static partial class ToastInterop
     /// <summary>NotificationSetting.Enabled.</summary>
     public const int SettingEnabled = 0;
 
+    /// <summary>HRESULT_FROM_WIN32(ERROR_NOT_FOUND): Windows nie zna jeszcze ustawień tej aplikacji.</summary>
+    private const int ElementNotFound = unchecked((int)0x80070490);
+
     private static readonly Guid IidXmlDocument = new("F7F3A506-1E87-42D6-BCFB-B8C809FA5494");
 
     /// <summary>Pokazuje powiadomienie z podanym XML. Rzuca COMException, gdy Windows go nie przyjmie.</summary>
@@ -39,7 +42,19 @@ internal static partial class ToastInterop
             }
 
             var notifier = (IToastNotifier)Marshal.GetObjectForIUnknown(notifierPtr);
-            var setting = notifier.GetSetting();
+            int setting;
+            try
+            {
+                setting = notifier.GetSetting();
+            }
+            catch (COMException ex) when (ex.HResult == ElementNotFound)
+            {
+                // Aplikacja, która jeszcze nie pokazała żadnego powiadomienia, nie ma wpisu w ustawieniach Windows:
+                // odczyt rzuca ERROR_NOT_FOUND, a Show działa (i dopiero tworzy wpis). Wyłączenie przez użytkownika
+                // wymaga wpisu, więc tu powiadomienia są włączone.
+                setting = SettingEnabled;
+            }
+
             if (setting == SettingEnabled)
             {
                 notifier.Show(toastPtr);

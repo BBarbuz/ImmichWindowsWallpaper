@@ -38,8 +38,32 @@ public sealed class AppPaths
     /// <summary>ALB-1: miniatury okładek albumów (kreator, ustawienia).</summary>
     public string AlbumCoversDirectory => Path.Combine(DataDirectory, "covers");
 
+    /// <summary>Plik-znacznik wersji przenośnej (ZIP): leży obok pliku .exe.</summary>
+    public const string PortableMarkerFileName = "portable";
+
+    /// <summary>Folder danych wersji przenośnej, obok pliku .exe.</summary>
+    public const string PortableDataFolderName = "data";
+
     /// <summary>Ścieżki dla standardowej instalacji: <c>%LOCALAPPDATA%\ImmichWindowsWallpaper</c>.</summary>
     public static AppPaths ForLocalAppData(string localAppDataPath) => new(AppInfo.GetDataDirectory(localAppDataPath));
+
+    /// <summary>
+    /// Wersja przenośna (plik <see cref="PortableMarkerFileName"/> obok .exe): dane w folderze <c>data</c> obok programu.
+    /// W przeciwnym razie (instalator, winget) <c>%LOCALAPPDATA%\ImmichWindowsWallpaper</c>, osobno od plików programu,
+    /// więc aktualizacja ich nie rusza (UPD-3).
+    /// </summary>
+    public static AppPaths Resolve(string? executableDirectory, string localAppDataPath)
+    {
+        if (!string.IsNullOrEmpty(executableDirectory) && IsPortable(executableDirectory))
+        {
+            return new AppPaths(Path.Combine(executableDirectory, PortableDataFolderName));
+        }
+
+        return ForLocalAppData(localAppDataPath);
+    }
+
+    public static bool IsPortable(string executableDirectory) =>
+        File.Exists(Path.Combine(executableDirectory, PortableMarkerFileName));
 
     public void EnsureCreated()
     {

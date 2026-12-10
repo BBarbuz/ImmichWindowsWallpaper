@@ -338,6 +338,14 @@ internal sealed class TrayApplicationContext : ApplicationContext, IAppWindows
             return;
         }
 
+        if (command == InstanceChannel.ExitCommand)
+        {
+            // DIST-3: instalator zamyka aplikację przed podmianą plików (tapeta zostaje).
+            _host.Log.Info("Exit requested by the installer.");
+            Exit(restoreWallpaper: false);
+            return;
+        }
+
         if (!command.StartsWith(InstanceChannel.LinkCommandPrefix, StringComparison.Ordinal))
         {
             ShowSettings();

@@ -130,17 +130,24 @@ public sealed class WindowScreenshotTests : IDisposable
                 // skaluje tylko kontrolki w oknie, nie samo okno najwyższego poziomu; przy prawdziwym DPI Windows
                 // powiększa też okno, więc tu robimy to ręcznie.
                 form.Font = new Font(form.Font.FontFamily, form.Font.Size * scale / 100f);
-                form.ClientSize = new Size(designed.Width * scale / 100, designed.Height * scale / 100);
+                if (!form.AutoSize)
+                {
+                    form.ClientSize = new Size(designed.Width * scale / 100, designed.Height * scale / 100);
+                }
             }
 
             form.Show();
-            form.Tag = designed;
+
+            // Okno z AutoSize ma rozmiar swojej treści: jego oczekiwany rozmiar to rozmiar preferowany.
+            form.Tag = form.AutoSize ? form.PreferredSize - (form.Size - form.ClientSize) : designed;
         }
 
         // Okno większe niż ekran maszyny testowej Windows przycina do ekranu; przy prawdziwym DPI ekran jest
         // odpowiednio większy. Wtedy zrzut powstaje, ale układu nie da się tu ocenić.
         var screen = Screen.FromControl(form).Bounds.Size;
-        var expected = form.Tag is Size design ? new Size(design.Width * scale / 100, design.Height * scale / 100) : form.ClientSize;
+        var expected = form.Tag is not Size design ? form.ClientSize
+            : form.AutoSize ? design
+            : new Size(design.Width * scale / 100, design.Height * scale / 100);
         var clipped = form.ClientSize.Width < expected.Width * 0.97 || form.ClientSize.Height < expected.Height * 0.97;
 
         // Okna wypełniają część danych asynchronicznie (np. raport diagnostyki): chwila na kontynuacje.

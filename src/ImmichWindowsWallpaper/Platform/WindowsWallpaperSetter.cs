@@ -35,8 +35,39 @@ internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
         catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
         {
             log.Warn("IDesktopWallpaper failed; falling back to SystemParametersInfo.", ex);
-            SetWithSystemParametersInfo(request);
+            SetWithSystemParametersInfo(request.ImagePath, ToPosition(request.Fit), request.Background);
         }
+    }
+
+    /// <summary>WP-10: oryginalny plik, jego kopia, a gdy obu brak, sam kolor tła (pusta ścieżka).</summary>
+    public void RestoreOriginal(OriginalWallpaper original)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        var path = new[] { original.SourcePath, original.BackupPath }.FirstOrDefault(p => !string.IsNullOrEmpty(p) && File.Exists(p)) ?? string.Empty;
+        var position = Enum.TryParse<DesktopWallpaperPosition>(original.Fit, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
+            ? parsed
+            : DesktopWallpaperPosition.Fill;
+        var background = RgbColor.ParseOrDefault(original.BackgroundColor);
+
+        if (path.Length > 0)
+        {
+            try
+            {
+                StaThread.Run(() => WithDesktopWallpaper(wallpaper =>
+                {
+                    wallpaper.SetPosition(position);
+                    wallpaper.SetBackgroundColor(background.ToColorRef());
+                    wallpaper.SetWallpaper(null, path);
+                }));
+                return;
+            }
+            catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
+            {
+                log.Warn("IDesktopWallpaper failed to restore; falling back to SystemParametersInfo.", ex);
+            }
+        }
+
+        SetWithSystemParametersInfo(path, position, background);
     }
 
     public OriginalWallpaper? CaptureCurrent(string backupDirectory, DateTimeOffset nowUtc)
@@ -80,12 +111,12 @@ internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
     };
 
     /// <summary>Wartość WallpaperStyle w rejestrze dla trybu awaryjnego.</summary>
-    internal static string ToRegistryStyle(WallpaperFit fit) => fit switch
+    internal static string ToRegistryStyle(DesktopWallpaperPosition position) => position switch
     {
-        WallpaperFit.Fit => "6",
-        WallpaperFit.Stretch => "2",
-        WallpaperFit.Center => "0",
-        WallpaperFit.Span => "22",
+        DesktopWallpaperPosition.Fit => "6",
+        DesktopWallpaperPosition.Stretch => "2",
+        DesktopWallpaperPosition.Center or DesktopWallpaperPosition.Tile => "0",
+        DesktopWallpaperPosition.Span => "22",
         _ => "10",
     };
 
@@ -142,15 +173,14 @@ internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
         }
     }
 
-    private static void SetWithSystemParametersInfo(WallpaperRequest request)
+    private static void SetWithSystemParametersInfo(string imagePath, DesktopWallpaperPosition position, RgbColor color)
     {
         using (var desktop = Registry.CurrentUser.CreateSubKey(DesktopKey, writable: true))
         {
-            desktop.SetValue("WallpaperStyle", ToRegistryStyle(request.Fit));
-            desktop.SetValue("TileWallpaper", "0");
+            desktop.SetValue("WallpaperStyle", ToRegistryStyle(position));
+            desktop.SetValue("TileWallpaper", position == DesktopWallpaperPosition.Tile ? "1" : "0");
         }
 
-        var color = request.Background;
         using (var colors = Registry.CurrentUser.CreateSubKey(ColorsKey, writable: true))
         {
             colors.SetValue("Background", $"{color.R} {color.G} {color.B}");
@@ -161,7 +191,7 @@ internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
         if (!NativeMethods.SystemParametersInfo(
                 NativeMethods.SpiSetDeskWallpaper,
                 0,
-                request.ImagePath,
+                imagePath,
                 NativeMethods.SpifUpdateIniFile | NativeMethods.SpifSendChange))
         {
             throw new Win32Exception(Marshal.GetLastPInvokeError());

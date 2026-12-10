@@ -105,6 +105,25 @@ public sealed class ImmichServerTests(ImmichEnvironment env)
     }
 
     [Fact]
+    public async Task ALB1_AlbumCover_SmallThumbnail_DownloadsWithMinimalKey()
+    {
+        env.SkipIfUnavailable();
+        var client = env.Client(env.UserApiKey);
+        var albums = await client.GetAlbumsAsync(Token);
+        var cover = Assert.Single(albums, a => a.Id == env.SharedAlbum).CoverAssetId;
+        Assert.NotNull(cover);
+
+        using var destination = new MemoryStream();
+        await client.DownloadSmallThumbnailAsync(cover, destination, Token);
+
+        // v2 i v3 zwracają WebP (RIFF....WEBP); JPEG też jest dopuszczalny.
+        var bytes = destination.ToArray();
+        var isWebp = bytes.Length > 12 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) && bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8);
+        var isJpeg = bytes.Length > 3 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+        Assert.True(isWebp || isJpeg, $"Unexpected thumbnail header ({bytes.Length} bytes).");
+    }
+
+    [Fact]
     public async Task ALB2_OwnAlbum_OnlyImages_WithoutTrashHiddenAndVideo_ArchiveIncluded()
     {
         env.SkipIfUnavailable();
@@ -215,5 +234,9 @@ public sealed class ImmichServerTests(ImmichEnvironment env)
         public void SetWallpaper(WallpaperRequest request) => Paths.Add(request.ImagePath);
 
         public OriginalWallpaper? CaptureCurrent(string backupDirectory, DateTimeOffset now) => null;
+
+        public void RestoreOriginal(OriginalWallpaper original)
+        {
+        }
     }
 }

@@ -10,6 +10,11 @@ internal static class Program
     /// <summary>Argument dla CI: sprawdza, że opublikowany plik .exe startuje (WinForms, zasoby, menu), i kończy działanie.</summary>
     private const string SmokeTestArgument = "--smoke-test";
 
+    /// <summary>Nowa kopia po „Uruchom ponownie teraz” czeka, aż poprzednia się zamknie.</summary>
+    public const string RestartArgument = "--restart";
+
+    private static readonly TimeSpan RestartWait = TimeSpan.FromSeconds(15);
+
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(10);
 
     [STAThread]
@@ -18,16 +23,21 @@ internal static class Program
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         ApplicationConfiguration.Initialize();
 
+        // Ciemny albo jasny motyw zgodnie z ustawieniem Windows.
+        Application.SetColorMode(SystemColorMode.System);
+
         if (args.Contains(SmokeTestArgument, StringComparer.OrdinalIgnoreCase))
         {
             using var context = new TrayApplicationContext(host: null);
             return string.IsNullOrEmpty(AppInfo.Version) || string.IsNullOrEmpty(Strings.TrayExit) ? 1 : 0;
         }
 
-        using var instance = SingleInstance.Acquire();
+        var restarting = args.Contains(RestartArgument, StringComparer.OrdinalIgnoreCase);
+        using var instance = SingleInstance.Acquire(restarting ? RestartWait : TimeSpan.Zero);
         if (!instance.IsFirst)
         {
-            // M4: druga kopia otworzy okno ustawień pierwszej.
+            // Druga kopia otwiera okno ustawień pierwszej i kończy działanie.
+            InstanceChannel.Send(InstanceChannel.ShowSettingsCommand, TimeSpan.FromSeconds(3));
             return 0;
         }
 
@@ -41,6 +51,9 @@ internal static class Program
             MessageBox.Show(Strings.Format(Strings.StartupErrorMessage, ex.Message), AppInfo.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
+
+        // PL/EN: język z ustawień (domyślnie język Windows).
+        UiCulture.Apply(host.Settings.Language);
 
         // NFR „Odporność”: nieobsłużony wyjątek jest logowany, a aplikacja działa dalej.
         Application.ThreadException += (_, e) => host.Log.Error("Unhandled UI exception.", e.Exception);

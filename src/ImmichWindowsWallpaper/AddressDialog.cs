@@ -1,6 +1,7 @@
 using ImmichWindowsWallpaper.Core.Immich;
 using ImmichWindowsWallpaper.Core.Network;
 using ImmichWindowsWallpaper.Resources;
+using ImmichWindowsWallpaper.Ui;
 
 namespace ImmichWindowsWallpaper;
 
@@ -15,13 +16,15 @@ internal sealed class AddressDialog : Form
     public AddressDialog(ServerAddress? address)
     {
         _original = address;
+        SuspendLayout();
+        AutoScaleDimensions = UiKit.DesignFontDimensions;
+        AutoScaleMode = AutoScaleMode.Font;
         Text = Strings.AddressDialogTitle;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        AutoScaleMode = AutoScaleMode.Font;
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         Padding = new Padding(12);
@@ -48,6 +51,8 @@ internal sealed class AddressDialog : Form
         _name.Text = address?.Name ?? string.Empty;
         _url.Text = address?.Url ?? string.Empty;
         ok.Click += OnOk;
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     public ServerAddress? Result { get; private set; }

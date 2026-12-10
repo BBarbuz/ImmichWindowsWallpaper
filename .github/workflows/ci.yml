@@ -40,10 +40,20 @@ jobs:
       - name: Build
         run: dotnet build ImmichWindowsWallpaper.slnx -c Release --no-restore
 
+      - name: Larger screen for window screenshots
+        # Ekran maszyny CI ma 1024×768; okna przy 200% są wyższe. Większa rozdzielczość, o ile sterownik ją obsługuje.
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
       - name: Test
         # Testy .Core i testy adapterów Windows. Zmienna pozwala na test, który naprawdę zmienia tapetę (tylko w CI).
         env:
           IWW_TEST_ALLOW_WALLPAPER_CHANGE: "1"
+          IWW_SCREENSHOTS_DIR: ${{ github.workspace }}/screenshots
         run: dotnet test --solution ImmichWindowsWallpaper.slnx -c Release --no-build --report-xunit-trx --results-directory TestResults
 
       - name: Upload test results
@@ -53,6 +63,26 @@ jobs:
           name: test-results-windows
           path: TestResults
           retention-days: 7
+
+      - name: Window layout report
+        # Problemy z układem okien i okna, których nie dało się ocenić (za mały ekran maszyny CI).
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          Get-ChildItem screenshots -Filter 'layout-*.txt' -ErrorAction SilentlyContinue | ForEach-Object {
+            "== $($_.Name)"
+            Get-Content $_.FullName
+          }
+
+      - name: Upload window screenshots
+        # M4: zrzuty okien (jasny/ciemny, 100%/200%, PL/EN) do przejrzenia układu.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: window-screenshots
+          path: screenshots
+          if-no-files-found: warn
+          retention-days: 14
 
   publish:
     name: Publish (${{ matrix.rid }})

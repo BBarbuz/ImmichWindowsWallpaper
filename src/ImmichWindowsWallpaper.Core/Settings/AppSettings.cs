@@ -69,6 +69,12 @@ public sealed record AppSettings
     /// <summary>DL-1: jakość pobieranych zdjęć.</summary>
     public DownloadQuality DownloadQuality { get; init; } = DownloadQuality.Auto;
 
+    /// <summary>WP-11: „Pomiń to zdjęcie na zawsze”: lokalna lista wykluczeń (identyfikatory Immich).</summary>
+    public IReadOnlyList<string> ExcludedPhotoIds { get; init; } = [];
+
+    /// <summary>Język interfejsu; zmiana działa po ponownym uruchomieniu aplikacji.</summary>
+    public UiLanguage Language { get; init; } = UiLanguage.System;
+
     /// <summary>CON-6: certyfikaty zaakceptowane przez użytkownika (TOFU).</summary>
     public IReadOnlyList<TrustedCertificate> TrustedCertificates { get; init; } = [];
 
@@ -100,6 +106,8 @@ public sealed record AppSettings
             .DistinctBy(a => a.Url, StringComparer.OrdinalIgnoreCase)],
         AlbumIds = [.. (AlbumIds ?? []).Where(ImmichClient.IsValidId).Distinct(StringComparer.OrdinalIgnoreCase)],
         DownloadQuality = Enum.IsDefined(DownloadQuality) ? DownloadQuality : DownloadQuality.Auto,
+        ExcludedPhotoIds = [.. (ExcludedPhotoIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)],
+        Language = Enum.IsDefined(Language) ? Language : UiLanguage.System,
         TrustedCertificates = [.. (TrustedCertificates ?? [])
             .Where(c => c is not null && !string.IsNullOrWhiteSpace(c.Endpoint) && !string.IsNullOrWhiteSpace(c.Sha256))
             .DistinctBy(c => c.Endpoint, StringComparer.OrdinalIgnoreCase)],
@@ -123,7 +131,18 @@ public sealed record AppSettings
         && (AlbumIds ?? []).SequenceEqual(other.AlbumIds ?? [], StringComparer.Ordinal)
         && IncludeFavorites == other.IncludeFavorites
         && DownloadQuality == other.DownloadQuality
+        && (ExcludedPhotoIds ?? []).SequenceEqual(other.ExcludedPhotoIds ?? [], StringComparer.Ordinal)
+        && Language == other.Language
         && (TrustedCertificates ?? []).SequenceEqual(other.TrustedCertificates ?? []);
 
     public override int GetHashCode() => HashCode.Combine(IntervalMinutes, ServerAddresses.Count, ProtectedApiKey, LocalFolderPath, IncludeFavorites);
+}
+
+/// <summary>Język interfejsu (polski i angielski).</summary>
+public enum UiLanguage
+{
+    /// <summary>Według języka Windows: polski dla polskiego, angielski dla pozostałych.</summary>
+    System,
+    English,
+    Polish,
 }

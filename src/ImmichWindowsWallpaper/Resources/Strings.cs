@@ -44,10 +44,6 @@ internal static class Strings
 
     public static string StartupErrorMessage => Get();
 
-    public static string TrayConnect => Get();
-
-    public static string ConnectTitle => Get();
-
     public static string ConnectServerLabel => Get();
 
     public static string ConnectServerExample => Get();
@@ -60,21 +56,11 @@ internal static class Strings
 
     public static string ConnectPassword => Get();
 
-    public static string ConnectApiKey => Get();
-
     public static string ConnectApiKeyHint => Get();
 
     public static string ConnectOpenApiKeysPage => Get();
 
-    public static string ConnectButton => Get();
-
     public static string ConnectConnecting => Get();
-
-    public static string ConnectFavorites => Get();
-
-    public static string ConnectAlbumItem => Get();
-
-    public static string ConnectAlbumSharedItem => Get();
 
     public static string ConnectQuality => Get();
 
@@ -83,8 +69,6 @@ internal static class Strings
     public static string QualityStandard => Get();
 
     public static string QualityHigh => Get();
-
-    public static string ConnectSave => Get();
 
     public static string ConnectCancel => Get();
 
@@ -162,10 +146,6 @@ internal static class Strings
 
     public static string ErrorNoAddresses => Get();
 
-    public static string ErrorNoAddressAnswers => Get();
-
-    public static string ConnectConnectedVia => Get();
-
     public static string ConnectSkipMetered => Get();
 
     public static string TooltipConnected => Get();
@@ -175,6 +155,212 @@ internal static class Strings
     public static string TooltipConnecting => Get();
 
     public static string TooltipCheckingConnection => Get();
+
+    public static string TrayPreviousPhoto => Get();
+
+    public static string TrayOpenInImmich => Get();
+
+    public static string TraySkipPhoto => Get();
+
+    public static string TraySettings => Get();
+
+    public static string TrayExitRestore => Get();
+
+    public static string TrayRestoreFailed => Get();
+
+    public static string TrayStatusNotConnected => Get();
+
+    public static string TrayStatusLastSync => Get();
+
+    public static string TrayStatusNeverSynced => Get();
+
+    public static string TrayStatusPhotos => Get();
+
+    public static string WizardTitle => Get();
+
+    public static string WizardStepOf => Get();
+
+    public static string WizardBack => Get();
+
+    public static string WizardNext => Get();
+
+    public static string WizardSkip => Get();
+
+    public static string WizardFinish => Get();
+
+    public static string WizardClose => Get();
+
+    public static string WizardCancel => Get();
+
+    public static string WizardServerTitle => Get();
+
+    public static string WizardServerIntro => Get();
+
+    public static string WizardServerAddressLabel => Get();
+
+    public static string WizardServerAddressHint => Get();
+
+    public static string WizardServerFound => Get();
+
+    public static string WizardSignInTitle => Get();
+
+    public static string WizardSignInIntro => Get();
+
+    public static string WizardAlbumsTitle => Get();
+
+    public static string WizardAlbumsIntro => Get();
+
+    public static string WizardNoAlbums => Get();
+
+    public static string WizardDisplayTitle => Get();
+
+    public static string WizardDisplayIntro => Get();
+
+    public static string WizardDoneTitle => Get();
+
+    public static string WizardDoneDownloading => Get();
+
+    public static string WizardDoneSuccess => Get();
+
+    public static string WizardDoneOffline => Get();
+
+    public static string WizardDoneEmpty => Get();
+
+    public static string WizardDoneSlow => Get();
+
+    public static string WizardTrayHint => Get();
+
+    public static string AlbumsFavorites => Get();
+
+    public static string AlbumsListName => Get();
+
+    public static string AlbumsColumnName => Get();
+
+    public static string AlbumsColumnPhotos => Get();
+
+    public static string AlbumsColumnOwner => Get();
+
+    public static string AlbumsShared => Get();
+
+    public static string DisplayInterval => Get();
+
+    public static string IntervalMinutesFormat => Get();
+
+    public static string IntervalHoursFormat => Get();
+
+    public static string DisplayFit => Get();
+
+    public static string FitFill => Get();
+
+    public static string FitFit => Get();
+
+    public static string FitStretch => Get();
+
+    public static string FitCenter => Get();
+
+    public static string FitSpan => Get();
+
+    public static string DisplayBackground => Get();
+
+    public static string DisplayBackgroundChoose => Get();
+
+    public static string DisplayBackgroundHint => Get();
+
+    public static string DisplayChangeOnStartup => Get();
+
+    public static string DisplayChangeOnUnlock => Get();
+
+    public static string SettingsTitle => Get();
+
+    public static string SettingsTabConnection => Get();
+
+    public static string SettingsTabAlbums => Get();
+
+    public static string SettingsTabDisplay => Get();
+
+    public static string SettingsTabAdvanced => Get();
+
+    public static string SettingsClose => Get();
+
+    public static string SettingsSaved => Get();
+
+    public static string SettingsAccount => Get();
+
+    public static string SettingsAccountSignedIn => Get();
+
+    public static string SettingsAccountSignedOut => Get();
+
+    public static string SettingsSignIn => Get();
+
+    public static string SettingsSignInAgain => Get();
+
+    public static string SettingsSignOut => Get();
+
+    public static string SettingsSignOutConfirm => Get();
+
+    public static string SettingsSignedOutMessage => Get();
+
+    public static string SettingsReloadAlbums => Get();
+
+    public static string SettingsAlbumsLoading => Get();
+
+    public static string SettingsAlbumsSignInFirst => Get();
+
+    public static string SettingsAlbumsMissing => Get();
+
+    public static string SettingsExcludedLabel => Get();
+
+    public static string SettingsRestorePhoto => Get();
+
+    public static string SettingsOpenInImmich => Get();
+
+    public static string AdvancedCache => Get();
+
+    public static string AdvancedCachePhotos => Get();
+
+    public static string AdvancedCacheSize => Get();
+
+    public static string AdvancedCacheHint => Get();
+
+    public static string AdvancedAutostart => Get();
+
+    public static string AdvancedLanguage => Get();
+
+    public static string LanguageSystem => Get();
+
+    public static string AdvancedRestartNow => Get();
+
+    public static string AdvancedTroubleshooting => Get();
+
+    public static string AdvancedExportLogs => Get();
+
+    public static string AdvancedDiagnostics => Get();
+
+    public static string AdvancedOpenDataFolder => Get();
+
+    public static string AdvancedVersion => Get();
+
+    public static string LogExportFilter => Get();
+
+    public static string LogExportDone => Get();
+
+    public static string LogExportFailed => Get();
+
+    public static string AddressColumnResult => Get();
+
+    public static string AddressTest => Get();
+
+    public static string AddressTesting => Get();
+
+    public static string AddressTestOk => Get();
+
+    public static string AddressRemoveConfirm => Get();
+
+    public static string DiagnosticsTitle => Get();
+
+    public static string DiagnosticsCheckNow => Get();
+
+    public static string DiagnosticsCopy => Get();
 
     public static string Format(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
 

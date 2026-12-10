@@ -91,13 +91,56 @@ Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu i PR:
 - **Core tests (Linux):** testy logiki na `ubuntu-latest`. Pilnuje, żeby `.Core` działał bez Windows.
 - **Integration (Immich v2.4.1 / v3.4.2):** testy integracyjne na prawdziwym Immich w Dockerze: najstarszej wersji z ostatnich ~12 miesięcy i najnowszej stabilnej. Przy błędzie w logu zadania są logi serwera.
 
+## Ręczne sprawdzenie M4 na Windows (od instalacji do tapety w 2 minuty)
+
+Cel etapu: nowy użytkownik przechodzi od pobrania aplikacji do tapety ze swojego albumu w 2 minuty. Najlepiej na czystym koncie Windows (albo po usunięciu `%LOCALAPPDATA%\ImmichWindowsWallpaper`). Włącz stoper.
+
+1. Pobierz `.exe` z artefaktów CI (jak w punkcie 1 sekcji M1) i uruchom. Kreator otwiera się sam.
+2. **Krok 1:** wpisz adres serwera i kliknij **Dalej**. Pod polem pojawia się „Znaleziono Immich x.y.z”.
+3. **Krok 2:** e-mail i hasło (albo **Mam klucz API**), **Dalej**.
+4. **Krok 3:** zaznacz album (okładki dochodzą po chwili) albo **Ulubione zdjęcia**, **Dalej**.
+5. **Krok 4:** kliknij **Pomiń** albo wybierz interwał i dopasowanie, **Zakończ**.
+6. **Krok 5:** w kilka sekund tapeta się zmienia, a kreator mówi, gdzie jest ikona. Zatrzymaj stoper: oczekiwany czas poniżej 2 minut.
+
+Lista kontrolna:
+
+| Sprawdzenie | Oczekiwany wynik |
+| --- | --- |
+| Czas od uruchomienia `.exe` do pierwszej tapety | Poniżej 2 minut |
+| Zły adres w kroku 1 | Komunikat mówi, co sprawdzić; **Dalej** nie przechodzi dalej |
+| Adres `http://…` w kroku 1 | Ostrzeżenie o połączeniu bez szyfrowania (CON-6) |
+| Złe hasło w kroku 2 | „Nieprawidłowy e-mail lub hasło.” |
+| Konto bez albumów | Komunikat w kroku 3; można wybrać ulubione |
+| Kreator bez sieci (odłącz kabel/Wi-Fi przed krokiem 5, np. po wyborze albumów) | Krok 5: „Serwer jest teraz nieosiągalny…”, tapeta Windows bez zmian |
+| Po kreatorze: `regedit` → `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Wpis `ImmichWindowsWallpaper` ze ścieżką do `.exe` |
+| Menu → **Poprzednie zdjęcie** po kilku **Następne zdjęcie** | Wracają poprzednie zdjęcia w odwrotnej kolejności; **Następne** idzie znów naprzód |
+| Menu → **Otwórz to zdjęcie w Immich** | Przeglądarka otwiera stronę bieżącego zdjęcia w Immich |
+| Menu → **Pomiń to zdjęcie** | Tapeta zmienia się od razu; zdjęcie jest w Ustawienia → Albumy → „Pominięte zdjęcia” i już nie wraca; **Przywróć** zwraca je po synchronizacji |
+| Menu → status (adres, ostatnia synchronizacja, liczba zdjęć) | Dane aktualne; kliknięcie otwiera okno diagnostyki |
+| Menu → **Zamknij i przywróć poprzednią tapetę** | Wraca tapeta sprzed pierwszego uruchomienia, aplikacja się zamyka |
+| Ustawienia: zmiana interwału, dopasowania, koloru tła | Działa od razu, bez „Zastosuj”; na dole okna „Zapisano.” |
+| Ustawienia → Połączenie: przeciągnij adres myszą na górę; zaznacz adres i Alt+↑/↓ | Kolejność się zmienia i jest zapisana |
+| Ustawienia → Połączenie → **Testuj** | W kolumnie „Wynik testu” wersja serwera i czas odpowiedzi albo opis błędu |
+| Ustawienia → Połączenie → **Wyloguj** | Klucz znika z `settings.json`; okno podaje nazwę klucza do usunięcia w Immich i otwiera stronę kluczy; tapeta dalej zmienia się z bufora |
+| Ustawienia → Zaawansowane → **Uruchamiaj razem z Windows** wyłączone | Wpis w `Run` znika |
+| Ustawienia → Zaawansowane → język English → **Uruchom ponownie teraz** | Aplikacja wraca po angielsku |
+| Ustawienia → Zaawansowane → **Eksportuj logi…** | ZIP z `diagnostics.txt`, `settings.json` (bez `protectedApiKey`) i `logs\` |
+| Drugie uruchomienie `.exe`, gdy aplikacja działa | Otwiera się okno ustawień działającej kopii, nowa kopia się zamyka |
+| Ciemny motyw Windows (Ustawienia → Personalizacja → Kolory → Ciemny), restart aplikacji | Okna są ciemne |
+| Skalowanie 150% i 200% (Ustawienia → System → Ekran) | Teksty i przyciski nie są obcięte |
+| Tylko klawiatura: Tab, strzałki, Spacja, Enter, Esc, Ctrl+Tab między zakładkami | Wszystko da się ustawić bez myszy |
+
+Zrzuty okien (jasny i ciemny motyw, 100% i 200%, PL i EN) są w artefakcie CI `window-screenshots`. Lokalnie: `dotnet test --project tests/ImmichWindowsWallpaper.Tests`, pliki w `tests/ImmichWindowsWallpaper.Tests/bin/Release/net10.0-windows/TestResults/screenshots` (albo w katalogu ze zmiennej `IWW_SCREENSHOTS_DIR`).
+
 ## Ręczne sprawdzenie M3 na Windows (kilka adresów, sieci)
 
 Potrzebny jest laptop z Wi-Fi i telefon z hotspotem. Serwer Immich powinien mieć adres w sieci domowej (np. `http://192.168.1.10:2283`) i drugi, osiągalny z Internetu (domena albo Tailscale).
 
-1. Menu → **Połącz z Immich…**. W domowej sieci dodaj (**Dodaj…**) dwa adresy, najpierw LAN, potem domenę lub Tailscale.
+Od M4 adresy ustawia się w oknie **Ustawienia… → Połączenie** (zmiany zapisują się od razu).
+
+1. Menu → **Ustawienia…** → **Połączenie**. W domowej sieci dodaj (**Dodaj…**) dwa adresy, najpierw LAN, potem domenę lub Tailscale.
 2. Zaznacz adres LAN i kliknij **Dodaj bieżącą sieć**. W kolumnie „Sieć” pojawia się nazwa domowej sieci.
-3. Połącz, wybierz albumy, zaznacz lub odznacz **Nie pobieraj nowych zdjęć na połączeniu taryfowym** i kliknij **Zapisz**.
+3. Na zakładce **Zaawansowane** zaznacz lub odznacz **Nie pobieraj nowych zdjęć na połączeniu taryfowym**.
 4. Najedź na ikonę w zasobniku: podpowiedź pokazuje np. „Połączono: Dom (LAN)”.
 
 Lista kontrolna:
@@ -117,7 +160,7 @@ Lista kontrolna:
 
 ## Ręczne sprawdzenie M2 na Windows (połączenie z Immich)
 
-Do czasu kreatora (M4) połączenie ustawia się w prostym, tymczasowym oknie.
+Od M4 tymczasowe okno „Połącz z Immich…” zastępuje kreator (pierwsze uruchomienie) i okno **Ustawienia…**; poniższe kroki dotyczą wersji z M2–M3.
 
 1. Pobierz plik `.exe` z artefaktów CI (jak w punkcie 1 sekcji M1 poniżej) i uruchom go.
 2. Prawy klik na ikonie w zasobniku → **Połącz z Immich…**

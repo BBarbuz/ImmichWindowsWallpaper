@@ -62,23 +62,11 @@
 
 Sprawdź, czy można zapisywać w folderze %LOCALAPPDATA%\ImmichWindowsWallpaper, i uruchom aplikację ponownie.</value>
   </data>
-  <data name="TrayConnect" xml:space="preserve">
-    <value>Połącz z Immich…</value>
-  </data>
-  <data name="ConnectTitle" xml:space="preserve">
-    <value>Połącz z Immich</value>
-  </data>
   <data name="ConnectServerLabel" xml:space="preserve">
     <value>Adres serwera Immich</value>
   </data>
   <data name="ConnectServerExample" xml:space="preserve">
     <value>Przykład: https://photos.example.com albo http://192.168.1.10:2283</value>
-  </data>
-  <data name="ConnectModePassword" xml:space="preserve">
-    <value>E-mail i hasło (aplikacja utworzy klucz API; hasło nie jest zapisywane)</value>
-  </data>
-  <data name="ConnectModeApiKey" xml:space="preserve">
-    <value>Klucz API (dla kont SSO/OAuth)</value>
   </data>
   <data name="ConnectEmail" xml:space="preserve">
     <value>E-mail</value>
@@ -86,29 +74,11 @@ Sprawdź, czy można zapisywać w folderze %LOCALAPPDATA%\ImmichWindowsWallpaper
   <data name="ConnectPassword" xml:space="preserve">
     <value>Hasło</value>
   </data>
-  <data name="ConnectApiKey" xml:space="preserve">
-    <value>Klucz API</value>
-  </data>
-  <data name="ConnectApiKeyHint" xml:space="preserve">
-    <value>Wymagane uprawnienia: album.read, asset.read, asset.view. Zostaw puste, aby użyć zapisanego klucza.</value>
-  </data>
   <data name="ConnectOpenApiKeysPage" xml:space="preserve">
     <value>Otwórz stronę kluczy API</value>
   </data>
-  <data name="ConnectButton" xml:space="preserve">
-    <value>Połącz</value>
-  </data>
   <data name="ConnectConnecting" xml:space="preserve">
     <value>Łączenie…</value>
-  </data>
-  <data name="ConnectFavorites" xml:space="preserve">
-    <value>Ulubione zdjęcia</value>
-  </data>
-  <data name="ConnectAlbumItem" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
-  <data name="ConnectAlbumSharedItem" xml:space="preserve">
-    <value>{0} ({1}) – udostępnia {2}</value>
   </data>
   <data name="ConnectQuality" xml:space="preserve">
     <value>Jakość pobierania</value>
@@ -121,9 +91,6 @@ Sprawdź, czy można zapisywać w folderze %LOCALAPPDATA%\ImmichWindowsWallpaper
   </data>
   <data name="QualityHigh" xml:space="preserve">
     <value>Wysoka (pełny rozmiar, jeśli serwer go generuje)</value>
-  </data>
-  <data name="ConnectSave" xml:space="preserve">
-    <value>Zapisz</value>
   </data>
   <data name="ConnectCancel" xml:space="preserve">
     <value>Anuluj</value>
@@ -257,12 +224,6 @@ Zaufać nowemu certyfikatowi?</value>
   <data name="ErrorNoAddresses" xml:space="preserve">
     <value>Dodaj co najmniej jeden adres serwera.</value>
   </data>
-  <data name="ErrorNoAddressAnswers" xml:space="preserve">
-    <value>Żaden adres serwera nie odpowiada w tej sieci. Sprawdź adresy, przypisane sieci i połączenie.</value>
-  </data>
-  <data name="ConnectConnectedVia" xml:space="preserve">
-    <value>Połączono z Immich {0} przez „{1}”. Wybierz, co pokazywać:</value>
-  </data>
   <data name="ConnectSkipMetered" xml:space="preserve">
     <value>Nie pobieraj nowych zdjęć na połączeniu taryfowym</value>
   </data>
@@ -277,5 +238,327 @@ Zaufać nowemu certyfikatowi?</value>
   </data>
   <data name="TooltipCheckingConnection" xml:space="preserve">
     <value>Sprawdzanie połączenia…</value>
+  </data>
+  <data name="TrayPreviousPhoto" xml:space="preserve">
+    <value>Poprzednie zdjęcie</value>
+  </data>
+  <data name="TrayOpenInImmich" xml:space="preserve">
+    <value>Otwórz to zdjęcie w Immich</value>
+  </data>
+  <data name="TraySkipPhoto" xml:space="preserve">
+    <value>Pomiń to zdjęcie</value>
+  </data>
+  <data name="TraySettings" xml:space="preserve">
+    <value>Ustawienia…</value>
+  </data>
+  <data name="TrayExitRestore" xml:space="preserve">
+    <value>Zamknij i przywróć poprzednią tapetę</value>
+  </data>
+  <data name="TrayRestoreFailed" xml:space="preserve">
+    <value>Nie udało się przywrócić poprzedniej tapety (nie została zapamiętana albo plik zniknął). Tapetę możesz wybrać w Ustawieniach Windows → Personalizacja → Tło.</value>
+  </data>
+  <data name="TrayStatusNotConnected" xml:space="preserve">
+    <value>Brak połączenia z Immich</value>
+  </data>
+  <data name="TrayStatusLastSync" xml:space="preserve">
+    <value>Ostatnia synchronizacja: {0}</value>
+  </data>
+  <data name="TrayStatusNeverSynced" xml:space="preserve">
+    <value>Jeszcze bez synchronizacji</value>
+  </data>
+  <data name="TrayStatusPhotos" xml:space="preserve">
+    <value>Zdjęć w buforze: {0}</value>
+  </data>
+  <data name="WizardTitle" xml:space="preserve">
+    <value>ImmichWindowsWallpaper – konfiguracja</value>
+  </data>
+  <data name="WizardStepOf" xml:space="preserve">
+    <value>Krok {0} z {1}</value>
+  </data>
+  <data name="WizardBack" xml:space="preserve">
+    <value>&lt; Wstecz</value>
+  </data>
+  <data name="WizardNext" xml:space="preserve">
+    <value>Dalej &gt;</value>
+  </data>
+  <data name="WizardSkip" xml:space="preserve">
+    <value>Pomiń</value>
+  </data>
+  <data name="WizardFinish" xml:space="preserve">
+    <value>Zakończ</value>
+  </data>
+  <data name="WizardClose" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="WizardCancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="WizardServerTitle" xml:space="preserve">
+    <value>Twój serwer Immich</value>
+  </data>
+  <data name="WizardServerIntro" xml:space="preserve">
+    <value>Wpisz adres, pod którym otwierasz Immich w przeglądarce. Kolejne adresy (np. osobny w domu i poza domem) dodasz później w ustawieniach.</value>
+  </data>
+  <data name="WizardServerAddressLabel" xml:space="preserve">
+    <value>Adres serwera</value>
+  </data>
+  <data name="WizardServerAddressHint" xml:space="preserve">
+    <value>Przykład: https://photos.example.com albo http://192.168.1.10:2283</value>
+  </data>
+  <data name="WizardServerFound" xml:space="preserve">
+    <value>Znaleziono Immich {0}.</value>
+  </data>
+  <data name="WizardSignInTitle" xml:space="preserve">
+    <value>Logowanie</value>
+  </data>
+  <data name="WizardSignInIntro" xml:space="preserve">
+    <value>Aplikacja potrzebuje dostępu tylko do odczytu albumów. Po zalogowaniu e-mailem i hasłem tworzy klucz API z minimalnymi uprawnieniami; hasło nie jest zapisywane.</value>
+  </data>
+  <data name="WizardAlbumsTitle" xml:space="preserve">
+    <value>Co pokazywać</value>
+  </data>
+  <data name="WizardAlbumsIntro" xml:space="preserve">
+    <value>Wybierz jeden lub kilka albumów albo ulubione zdjęcia. Na liście są też albumy udostępnione.</value>
+  </data>
+  <data name="WizardNoAlbums" xml:space="preserve">
+    <value>Nie masz jeszcze albumów. Możesz pokazywać ulubione zdjęcia albo utworzyć album w Immich i wrócić tutaj.</value>
+  </data>
+  <data name="WizardDisplayTitle" xml:space="preserve">
+    <value>Jak często i jak</value>
+  </data>
+  <data name="WizardDisplayIntro" xml:space="preserve">
+    <value>Wartości domyślne pasują większości osób; możesz pominąć ten krok i zmienić je później w ustawieniach.</value>
+  </data>
+  <data name="WizardDoneTitle" xml:space="preserve">
+    <value>Gotowe</value>
+  </data>
+  <data name="WizardDoneDownloading" xml:space="preserve">
+    <value>Pobieram pierwsze zdjęcia…</value>
+  </data>
+  <data name="WizardDoneSuccess" xml:space="preserve">
+    <value>Tapeta jest ustawiona. Nowe zdjęcie pojawi się co wybrany czas.</value>
+  </data>
+  <data name="WizardDoneOffline" xml:space="preserve">
+    <value>Serwer jest teraz nieosiągalny, więc tapeta Windows zostaje bez zmian. Aplikacja sama spróbuje ponownie, gdy połączenie wróci.</value>
+  </data>
+  <data name="WizardDoneEmpty" xml:space="preserve">
+    <value>Wybrane albumy nie mają jeszcze zdjęć, więc tapeta Windows zostaje bez zmian. Dodaj zdjęcia w Immich albo wybierz inne albumy w ustawieniach.</value>
+  </data>
+  <data name="WizardDoneSlow" xml:space="preserve">
+    <value>Pobieranie trwa dłużej niż zwykle. Tapeta zmieni się, gdy tylko przyjdzie pierwsze zdjęcie; możesz zamknąć to okno.</value>
+  </data>
+  <data name="WizardTrayHint" xml:space="preserve">
+    <value>Aplikacja działa w obszarze powiadomień obok zegara (ikona może być ukryta pod strzałką ^). Prawy przycisk na ikonie: następne lub poprzednie zdjęcie, pauza i ustawienia; podwójne kliknięcie: następne zdjęcie. Aplikacja uruchamia się razem z Windows; możesz to wyłączyć w ustawieniach.</value>
+  </data>
+  <data name="AlbumsFavorites" xml:space="preserve">
+    <value>Ulubione zdjęcia</value>
+  </data>
+  <data name="AlbumsListName" xml:space="preserve">
+    <value>Albumy</value>
+  </data>
+  <data name="AlbumsColumnName" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="AlbumsColumnPhotos" xml:space="preserve">
+    <value>Zdjęcia</value>
+  </data>
+  <data name="AlbumsColumnOwner" xml:space="preserve">
+    <value>Udostępnia</value>
+  </data>
+  <data name="AlbumsShared" xml:space="preserve">
+    <value>udostępniony</value>
+  </data>
+  <data name="DisplayInterval" xml:space="preserve">
+    <value>Zmieniaj tapetę co</value>
+  </data>
+  <data name="IntervalMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="IntervalHoursFormat" xml:space="preserve">
+    <value>{0} godz.</value>
+  </data>
+  <data name="DisplayFit" xml:space="preserve">
+    <value>Dopasowanie</value>
+  </data>
+  <data name="FitFill" xml:space="preserve">
+    <value>Wypełnij</value>
+  </data>
+  <data name="FitFit" xml:space="preserve">
+    <value>Dopasuj</value>
+  </data>
+  <data name="FitStretch" xml:space="preserve">
+    <value>Rozciągnij</value>
+  </data>
+  <data name="FitCenter" xml:space="preserve">
+    <value>Wyśrodkuj</value>
+  </data>
+  <data name="FitSpan" xml:space="preserve">
+    <value>Rozciągnij na wszystkie monitory</value>
+  </data>
+  <data name="DisplayBackground" xml:space="preserve">
+    <value>Kolor tła</value>
+  </data>
+  <data name="DisplayBackgroundChoose" xml:space="preserve">
+    <value>Wybierz…</value>
+  </data>
+  <data name="DisplayBackgroundHint" xml:space="preserve">
+    <value>Widoczny wokół zdjęcia przy „Dopasuj” i „Wyśrodkuj”.</value>
+  </data>
+  <data name="DisplayChangeOnStartup" xml:space="preserve">
+    <value>Zmień przy uruchomieniu</value>
+  </data>
+  <data name="DisplayChangeOnUnlock" xml:space="preserve">
+    <value>Zmień po odblokowaniu komputera</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>ImmichWindowsWallpaper – ustawienia</value>
+  </data>
+  <data name="SettingsTabConnection" xml:space="preserve">
+    <value>Połączenie</value>
+  </data>
+  <data name="SettingsTabAlbums" xml:space="preserve">
+    <value>Albumy</value>
+  </data>
+  <data name="SettingsTabDisplay" xml:space="preserve">
+    <value>Wyświetlanie</value>
+  </data>
+  <data name="SettingsTabAdvanced" xml:space="preserve">
+    <value>Zaawansowane</value>
+  </data>
+  <data name="SettingsClose" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="SettingsSaved" xml:space="preserve">
+    <value>Zapisano.</value>
+  </data>
+  <data name="SettingsAccount" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="SettingsAccountSignedIn" xml:space="preserve">
+    <value>Zalogowano kluczem API tylko do odczytu.</value>
+  </data>
+  <data name="SettingsAccountSignedOut" xml:space="preserve">
+    <value>Nie zalogowano: zdjęcia tylko z bufora.</value>
+  </data>
+  <data name="SettingsSignIn" xml:space="preserve">
+    <value>Zaloguj…</value>
+  </data>
+  <data name="SettingsSignInAgain" xml:space="preserve">
+    <value>Zaloguj ponownie…</value>
+  </data>
+  <data name="SettingsSignOut" xml:space="preserve">
+    <value>Wyloguj</value>
+  </data>
+  <data name="SettingsSignOutConfirm" xml:space="preserve">
+    <value>Usunąć klucz API z tego komputera? Zdjęcia, które są już w buforze, nadal będą się zmieniać.</value>
+  </data>
+  <data name="SettingsSignedOutMessage" xml:space="preserve">
+    <value>Klucz został usunięty z tego komputera. Aby całkiem go unieważnić, usuń „{0}” w Immich: Ustawienia konta → Klucze API.
+
+Otworzyć teraz tę stronę?</value>
+  </data>
+  <data name="SettingsReloadAlbums" xml:space="preserve">
+    <value>Odśwież listę</value>
+  </data>
+  <data name="SettingsAlbumsLoading" xml:space="preserve">
+    <value>Wczytuję albumy…</value>
+  </data>
+  <data name="SettingsAlbumsSignInFirst" xml:space="preserve">
+    <value>Zaloguj się na zakładce „Połączenie”, aby wybrać albumy.</value>
+  </data>
+  <data name="SettingsAlbumsMissing" xml:space="preserve">
+    <value>Część wybranych albumów ({0}) już nie istnieje albo nie jest Ci udostępniana.</value>
+  </data>
+  <data name="SettingsExcludedLabel" xml:space="preserve">
+    <value>Pominięte zdjęcia (nigdy nie pokazywane)</value>
+  </data>
+  <data name="SettingsRestorePhoto" xml:space="preserve">
+    <value>Przywróć</value>
+  </data>
+  <data name="SettingsOpenInImmich" xml:space="preserve">
+    <value>Otwórz w Immich</value>
+  </data>
+  <data name="AdvancedCache" xml:space="preserve">
+    <value>Bufor zdjęć</value>
+  </data>
+  <data name="AdvancedCachePhotos" xml:space="preserve">
+    <value>Zdjęć:</value>
+  </data>
+  <data name="AdvancedCacheSize" xml:space="preserve">
+    <value>Rozmiar (MB):</value>
+  </data>
+  <data name="AdvancedCacheHint" xml:space="preserve">
+    <value>Zdjęcia są trzymane na tym komputerze, żeby tapeta zmieniała się także bez połączenia. Po przekroczeniu limitu najstarsze są usuwane.</value>
+  </data>
+  <data name="AdvancedAutostart" xml:space="preserve">
+    <value>Uruchamiaj razem z Windows</value>
+  </data>
+  <data name="AdvancedLanguage" xml:space="preserve">
+    <value>Język</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Jak w Windows</value>
+  </data>
+  <data name="AdvancedRestartNow" xml:space="preserve">
+    <value>Uruchom ponownie teraz</value>
+  </data>
+  <data name="AdvancedTroubleshooting" xml:space="preserve">
+    <value>Rozwiązywanie problemów</value>
+  </data>
+  <data name="AdvancedExportLogs" xml:space="preserve">
+    <value>Eksportuj logi…</value>
+  </data>
+  <data name="AdvancedDiagnostics" xml:space="preserve">
+    <value>Diagnostyka…</value>
+  </data>
+  <data name="AdvancedOpenDataFolder" xml:space="preserve">
+    <value>Otwórz folder danych</value>
+  </data>
+  <data name="AdvancedVersion" xml:space="preserve">
+    <value>Wersja {0}</value>
+  </data>
+  <data name="LogExportFilter" xml:space="preserve">
+    <value>Archiwum ZIP (*.zip)|*.zip</value>
+  </data>
+  <data name="LogExportDone" xml:space="preserve">
+    <value>Zapisano: {0}
+
+Plik zawiera logi i ustawienia bez klucza API. Dołącz go do zgłoszenia błędu.</value>
+  </data>
+  <data name="LogExportFailed" xml:space="preserve">
+    <value>Nie udało się wyeksportować logów: {0}. Wybierz inny folder, np. Pulpit.</value>
+  </data>
+  <data name="AddressColumnResult" xml:space="preserve">
+    <value>Wynik testu</value>
+  </data>
+  <data name="AddressTest" xml:space="preserve">
+    <value>Testuj</value>
+  </data>
+  <data name="AddressTesting" xml:space="preserve">
+    <value>Sprawdzam…</value>
+  </data>
+  <data name="AddressTestOk" xml:space="preserve">
+    <value>OK: Immich {0}, {1} ms</value>
+  </data>
+  <data name="AddressRemoveConfirm" xml:space="preserve">
+    <value>Usunąć adres „{0}”?</value>
+  </data>
+  <data name="DiagnosticsTitle" xml:space="preserve">
+    <value>ImmichWindowsWallpaper – diagnostyka</value>
+  </data>
+  <data name="DiagnosticsCheckNow" xml:space="preserve">
+    <value>Sprawdź teraz</value>
+  </data>
+  <data name="DiagnosticsCopy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="ConnectModePassword" xml:space="preserve">
+    <value>E-mail i hasło</value>
+  </data>
+  <data name="ConnectModeApiKey" xml:space="preserve">
+    <value>Mam klucz API (np. dla kont SSO/OAuth)</value>
+  </data>
+  <data name="ConnectApiKeyHint" xml:space="preserve">
+    <value>Utworzysz go w Immich: Ustawienia konta → Klucze API, z uprawnieniami album.read, asset.read i asset.view.</value>
   </data>
 </root>

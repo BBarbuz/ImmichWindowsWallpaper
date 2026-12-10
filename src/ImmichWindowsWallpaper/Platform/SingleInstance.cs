@@ -15,9 +15,23 @@ internal sealed class SingleInstance : IDisposable
 
     public bool IsFirst { get; }
 
-    public static SingleInstance Acquire()
+    /// <param name="wait">Po restarcie (np. zmiana języka): ile czekać, aż poprzednia kopia się zamknie.</param>
+    public static SingleInstance Acquire(TimeSpan wait = default)
     {
         var mutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
+        if (!createdNew && wait > TimeSpan.Zero)
+        {
+            try
+            {
+                createdNew = mutex.WaitOne(wait);
+            }
+            catch (AbandonedMutexException)
+            {
+                // Poprzednia kopia zakończyła się bez zwolnienia blokady: blokada jest teraz nasza.
+                createdNew = true;
+            }
+        }
+
         return new SingleInstance(mutex, createdNew);
     }
 

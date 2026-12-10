@@ -21,6 +21,22 @@ public static class ImmichConnector
         return new Uri(serverUrl, "user-settings?isOpen=api-keys");
     }
 
+    /// <summary>
+    /// WP-11: strona zdjęcia w interfejsie WWW Immich (<c>/photos/{id}</c>, sprawdzone na v2.4.1 i v3.4.2).
+    /// Przeglądarka użytkownika ma własne logowanie; klucz API nie trafia do adresu.
+    /// </summary>
+    public static Uri GetPhotoPage(Uri serverUrl, string assetId)
+    {
+        ArgumentNullException.ThrowIfNull(serverUrl);
+        if (!ImmichClient.IsValidId(assetId))
+        {
+            throw new ArgumentException("Invalid asset id.", nameof(assetId));
+        }
+
+        var root = serverUrl.AbsoluteUri.EndsWith('/') ? serverUrl : new Uri(serverUrl.AbsoluteUri + "/");
+        return new Uri(root, "photos/" + assetId);
+    }
+
     /// <summary>CON-1: nazwa klucza widoczna w Immich, np. „ImmichWindowsWallpaper – DOM-PC”.</summary>
     public static string GetApiKeyName(string machineName) =>
         $"{AppInfo.ProductName} – {(string.IsNullOrWhiteSpace(machineName) ? "Windows" : machineName.Trim())}";

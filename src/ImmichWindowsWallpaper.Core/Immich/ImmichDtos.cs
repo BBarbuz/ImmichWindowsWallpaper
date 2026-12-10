@@ -71,6 +71,8 @@ internal sealed record AlbumDto
     public UserDto? Owner { get; init; }
 
     public IReadOnlyList<AlbumUserDto>? AlbumUsers { get; init; }
+
+    public string? AlbumThumbnailAssetId { get; init; }
 }
 
 internal sealed record TimeBucketDto

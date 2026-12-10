@@ -11,5 +11,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ImmichWindowsWallpaper.Core.Tests" />
+    <InternalsVisibleTo Include="ImmichWindowsWallpaper.IntegrationTests" />
   </ItemGroup>
 </Project>

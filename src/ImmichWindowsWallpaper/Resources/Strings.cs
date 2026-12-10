@@ -44,6 +44,88 @@ internal static class Strings
 
     public static string StartupErrorMessage => Get();
 
+    public static string TrayConnect => Get();
+
+    public static string ConnectTitle => Get();
+
+    public static string ConnectServerLabel => Get();
+
+    public static string ConnectServerExample => Get();
+
+    public static string ConnectModePassword => Get();
+
+    public static string ConnectModeApiKey => Get();
+
+    public static string ConnectEmail => Get();
+
+    public static string ConnectPassword => Get();
+
+    public static string ConnectApiKey => Get();
+
+    public static string ConnectApiKeyHint => Get();
+
+    public static string ConnectOpenApiKeysPage => Get();
+
+    public static string ConnectButton => Get();
+
+    public static string ConnectConnecting => Get();
+
+    public static string ConnectConnected => Get();
+
+    public static string ConnectFavorites => Get();
+
+    public static string ConnectAlbumItem => Get();
+
+    public static string ConnectAlbumSharedItem => Get();
+
+    public static string ConnectQuality => Get();
+
+    public static string QualityAuto => Get();
+
+    public static string QualityStandard => Get();
+
+    public static string QualityHigh => Get();
+
+    public static string ConnectSave => Get();
+
+    public static string ConnectCancel => Get();
+
+    public static string ConnectSelectSomething => Get();
+
+    public static string ConnectSaveFailed => Get();
+
+    public static string HttpWarningTitle => Get();
+
+    public static string HttpWarningMessage => Get();
+
+    public static string CertificateTitle => Get();
+
+    public static string CertificateMessage => Get();
+
+    public static string CertificateChangedMessage => Get();
+
+    public static string ErrorInvalidAddress => Get();
+
+    public static string ErrorUnreachable => Get();
+
+    public static string ErrorNotImmich => Get();
+
+    public static string ErrorCertificate => Get();
+
+    public static string ErrorInvalidCredentials => Get();
+
+    public static string ErrorInvalidApiKey => Get();
+
+    public static string ErrorMissingPermission => Get();
+
+    public static string ErrorUnsupportedVersion => Get();
+
+    public static string ErrorServer => Get();
+
+    public static string ErrorUnexpected => Get();
+
+    public static string ErrorNeedCredentials => Get();
+
     public static string Format(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
 
     internal static ResourceManager ResourceManager => Manager;

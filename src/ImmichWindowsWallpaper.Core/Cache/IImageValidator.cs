@@ -13,3 +13,10 @@ public sealed class HeaderOnlyImageValidator : IImageValidator
 
     public bool CanDecode(string path) => true;
 }
+
+/// <summary>DL-2: konwersja formatu innego niż JPEG/PNG (np. WebP) do JPEG. Na Windows przez wbudowany WIC.</summary>
+public interface IImageConverter
+{
+    /// <summary>false, gdy formatu nie da się zdekodować; wtedy plik jest pomijany i logowany.</summary>
+    bool TryConvertToJpeg(string sourcePath, string destinationPath);
+}

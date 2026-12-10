@@ -21,6 +21,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly ToolStripMenuItem _resumeItem;
     private readonly ToolStripMenuItem _refreshItem;
     private readonly SynchronizationContext _uiContext;
+    private ConnectForm? _connectForm;
 
     /// <param name="host">null w teście dymnym: tylko budowa menu, bez silnika.</param>
     public TrayApplicationContext(AppHost? host)
@@ -38,7 +39,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _resumeItem = new ToolStripMenuItem(Strings.TrayResume, null, OnResume) { Visible = false };
         _refreshItem = new ToolStripMenuItem(Strings.TrayRefreshNow, null, (_, _) => _host?.Engine.RequestSync()) { Visible = false };
 
-        _menu.Items.AddRange([nextItem, _pauseItem, _resumeItem, _refreshItem, new ToolStripSeparator(), new ToolStripMenuItem(Strings.TrayExit, null, OnExit)]);
+        // M2: tymczasowe okno połączenia; w M4 zastąpią je kreator i okno ustawień.
+        var connectItem = new ToolStripMenuItem(Strings.TrayConnect, null, OnConnect);
+
+        _menu.Items.AddRange([nextItem, _pauseItem, _resumeItem, _refreshItem, new ToolStripSeparator(), connectItem, new ToolStripSeparator(), new ToolStripMenuItem(Strings.TrayExit, null, OnExit)]);
 
         _notifyIcon = new NotifyIcon
         {
@@ -199,8 +203,31 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
     }
 
+    private void OnConnect(object? sender, EventArgs e)
+    {
+        if (_host is null)
+        {
+            return;
+        }
+
+        if (_connectForm is { IsDisposed: false })
+        {
+            _connectForm.Activate();
+            return;
+        }
+
+        _connectForm = new ConnectForm(_host);
+        _connectForm.FormClosed += (_, _) =>
+        {
+            _connectForm?.Dispose();
+            _connectForm = null;
+        };
+        _connectForm.Show();
+    }
+
     private void OnExit(object? sender, EventArgs e)
     {
+        _connectForm?.Close();
         _notifyIcon.Visible = false;
         ExitThread();
     }

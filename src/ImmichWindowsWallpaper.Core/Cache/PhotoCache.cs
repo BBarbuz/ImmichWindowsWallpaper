@@ -17,15 +17,17 @@ public sealed partial class PhotoCache
 
     private readonly string _directory;
     private readonly IImageValidator _validator;
+    private readonly IImageConverter? _converter;
     private readonly TimeProvider _time;
     private readonly IAppLog _log;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, CacheEntry> _entries = new(StringComparer.Ordinal);
 
-    private PhotoCache(string directory, IImageValidator validator, TimeProvider time, IAppLog log)
+    private PhotoCache(string directory, IImageValidator validator, IImageConverter? converter, TimeProvider time, IAppLog log)
     {
         _directory = directory;
         _validator = validator;
+        _converter = converter;
         _time = time;
         _log = log;
     }
@@ -57,11 +59,12 @@ public sealed partial class PhotoCache
     private string IndexPath => Path.Combine(_directory, IndexFileName);
 
     /// <summary>Otwiera bufor: sprząta przerwane zapisy i uzgadnia indeks z plikami na dysku.</summary>
-    public static PhotoCache Open(string directory, IImageValidator validator, TimeProvider time, IAppLog log)
+    /// <param name="converter">DL-2: konwersja innych formatów do JPEG; bez niej takie pliki są pomijane.</param>
+    public static PhotoCache Open(string directory, IImageValidator validator, TimeProvider time, IAppLog log, IImageConverter? converter = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         System.IO.Directory.CreateDirectory(directory);
-        var cache = new PhotoCache(directory, validator, time, log);
+        var cache = new PhotoCache(directory, validator, converter, time, log);
         cache.Initialize();
         return cache;
     }
@@ -131,7 +134,15 @@ public sealed partial class PhotoCache
             var format = rejection is null ? ImageFormatSniffer.Detect(partPath) : ImageFormat.Unknown;
             if (rejection is null && format == ImageFormat.Unknown)
             {
-                rejection = "unsupported image format";
+                if (TryConvert(id, partPath))
+                {
+                    format = ImageFormat.Jpeg;
+                    size = new FileInfo(partPath).Length;
+                }
+                else
+                {
+                    rejection = _converter is null ? "unsupported image format" : "unsupported image format (conversion to JPEG failed)";
+                }
             }
 
             if (rejection is null && !_validator.CanDecode(partPath))
@@ -167,6 +178,34 @@ public sealed partial class PhotoCache
         {
             AtomicFile.TryDelete(partPath);
             throw;
+        }
+    }
+
+    /// <summary>DL-2: zamienia plik <c>.part</c> na JPEG. Plik pośredni też kończy się na <c>.part</c>, więc po awarii jest sprzątany.</summary>
+    private bool TryConvert(string id, string partPath)
+    {
+        if (_converter is null)
+        {
+            return false;
+        }
+
+        var convertedPath = Path.Combine(_directory, id + ".jpeg" + PartExtension);
+        try
+        {
+            if (_converter.TryConvertToJpeg(partPath, convertedPath)
+                && File.Exists(convertedPath)
+                && ImageFormatSniffer.Detect(convertedPath) == ImageFormat.Jpeg)
+            {
+                File.Move(convertedPath, partPath, overwrite: true);
+                _log.Info($"Photo {id} converted to JPEG.");
+                return true;
+            }
+
+            return false;
+        }
+        finally
+        {
+            AtomicFile.TryDelete(convertedPath);
         }
     }
 

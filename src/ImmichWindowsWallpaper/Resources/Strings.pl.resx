@@ -62,4 +62,145 @@
 
 Sprawdź, czy można zapisywać w folderze %LOCALAPPDATA%\ImmichWindowsWallpaper, i uruchom aplikację ponownie.</value>
   </data>
+  <data name="TrayConnect" xml:space="preserve">
+    <value>Połącz z Immich…</value>
+  </data>
+  <data name="ConnectTitle" xml:space="preserve">
+    <value>Połącz z Immich</value>
+  </data>
+  <data name="ConnectServerLabel" xml:space="preserve">
+    <value>Adres serwera Immich</value>
+  </data>
+  <data name="ConnectServerExample" xml:space="preserve">
+    <value>Przykład: https://photos.example.com albo http://192.168.1.10:2283</value>
+  </data>
+  <data name="ConnectModePassword" xml:space="preserve">
+    <value>E-mail i hasło (aplikacja utworzy klucz API; hasło nie jest zapisywane)</value>
+  </data>
+  <data name="ConnectModeApiKey" xml:space="preserve">
+    <value>Klucz API (dla kont SSO/OAuth)</value>
+  </data>
+  <data name="ConnectEmail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="ConnectPassword" xml:space="preserve">
+    <value>Hasło</value>
+  </data>
+  <data name="ConnectApiKey" xml:space="preserve">
+    <value>Klucz API</value>
+  </data>
+  <data name="ConnectApiKeyHint" xml:space="preserve">
+    <value>Wymagane uprawnienia: album.read, asset.read, asset.view. Zostaw puste, aby użyć zapisanego klucza.</value>
+  </data>
+  <data name="ConnectOpenApiKeysPage" xml:space="preserve">
+    <value>Otwórz stronę kluczy API</value>
+  </data>
+  <data name="ConnectButton" xml:space="preserve">
+    <value>Połącz</value>
+  </data>
+  <data name="ConnectConnecting" xml:space="preserve">
+    <value>Łączenie…</value>
+  </data>
+  <data name="ConnectConnected" xml:space="preserve">
+    <value>Połączono z Immich {0}. Wybierz, co pokazywać:</value>
+  </data>
+  <data name="ConnectFavorites" xml:space="preserve">
+    <value>Ulubione zdjęcia</value>
+  </data>
+  <data name="ConnectAlbumItem" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ConnectAlbumSharedItem" xml:space="preserve">
+    <value>{0} ({1}) – udostępnia {2}</value>
+  </data>
+  <data name="ConnectQuality" xml:space="preserve">
+    <value>Jakość pobierania</value>
+  </data>
+  <data name="QualityAuto" xml:space="preserve">
+    <value>Automatyczna (wysoka dla monitorów szerszych niż 2560 px)</value>
+  </data>
+  <data name="QualityStandard" xml:space="preserve">
+    <value>Standardowa (podgląd serwera, ok. 1440 px)</value>
+  </data>
+  <data name="QualityHigh" xml:space="preserve">
+    <value>Wysoka (pełny rozmiar, jeśli serwer go generuje)</value>
+  </data>
+  <data name="ConnectSave" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="ConnectCancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="ConnectSelectSomething" xml:space="preserve">
+    <value>Wybierz co najmniej jeden album albo ulubione zdjęcia.</value>
+  </data>
+  <data name="ConnectSaveFailed" xml:space="preserve">
+    <value>Nie udało się zapisać ustawień: {0}</value>
+  </data>
+  <data name="HttpWarningTitle" xml:space="preserve">
+    <value>Połączenie bez szyfrowania</value>
+  </data>
+  <data name="HttpWarningMessage" xml:space="preserve">
+    <value>Adres używa HTTP. Klucz API (a przy logowaniu także hasło) zostanie wysłany otwartym tekstem i może zostać przechwycony w tej sieci.
+
+Jeśli to możliwe, użyj HTTPS. Kontynuować przez HTTP?</value>
+  </data>
+  <data name="CertificateTitle" xml:space="preserve">
+    <value>Niezaufany certyfikat</value>
+  </data>
+  <data name="CertificateMessage" xml:space="preserve">
+    <value>Serwer {0} używa certyfikatu, którego Windows nie uznaje (np. własnego, self-signed).
+
+Wystawiony dla: {1}
+Wystawca: {2}
+Ważny do: {3}
+Odcisk SHA-256:
+{4}
+
+Zaufaj tylko, jeśli odcisk zgadza się z certyfikatem Twojego serwera. Zaufać temu certyfikatowi dla tego adresu?</value>
+  </data>
+  <data name="CertificateChangedMessage" xml:space="preserve">
+    <value>UWAGA: certyfikat serwera {0} zmienił się od czasu akceptacji. Dzieje się tak po odnowieniu certyfikatu, ale może też oznaczać, że ktoś przechwytuje połączenie.
+
+Wystawiony dla: {1}
+Wystawca: {2}
+Ważny do: {3}
+Nowy odcisk SHA-256:
+{4}
+
+Zaufać nowemu certyfikatowi?</value>
+  </data>
+  <data name="ErrorInvalidAddress" xml:space="preserve">
+    <value>Nieprawidłowy adres serwera. Przykład: https://photos.example.com</value>
+  </data>
+  <data name="ErrorUnreachable" xml:space="preserve">
+    <value>Serwer nie odpowiada. Sprawdź adres, port i połączenie z siecią.</value>
+  </data>
+  <data name="ErrorNotImmich" xml:space="preserve">
+    <value>Pod tym adresem nie odpowiada serwer Immich. Sprawdź adres i port.</value>
+  </data>
+  <data name="ErrorCertificate" xml:space="preserve">
+    <value>Certyfikat serwera nie został zaakceptowany.</value>
+  </data>
+  <data name="ErrorInvalidCredentials" xml:space="preserve">
+    <value>Nieprawidłowy e-mail lub hasło.</value>
+  </data>
+  <data name="ErrorInvalidApiKey" xml:space="preserve">
+    <value>Klucz API jest nieprawidłowy albo został usunięty. Utwórz nowy klucz.</value>
+  </data>
+  <data name="ErrorMissingPermission" xml:space="preserve">
+    <value>Kluczowi API brakuje uprawnień: {0}. Utwórz klucz z uprawnieniami album.read, asset.read i asset.view.</value>
+  </data>
+  <data name="ErrorUnsupportedVersion" xml:space="preserve">
+    <value>Immich {0} jest za stary. Zaktualizuj serwer do wersji {1} lub nowszej.</value>
+  </data>
+  <data name="ErrorServer" xml:space="preserve">
+    <value>Serwer Immich zgłosił błąd. Spróbuj ponownie później.</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Nieoczekiwana odpowiedź serwera: {0}</value>
+  </data>
+  <data name="ErrorNeedCredentials" xml:space="preserve">
+    <value>Wpisz e-mail i hasło albo klucz API.</value>
+  </data>
 </root>

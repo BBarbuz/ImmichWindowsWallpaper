@@ -29,6 +29,11 @@ public sealed class EngineHarness : IAsyncDisposable
 
     public bool UseSource { get; set; }
 
+    /// <summary>Źródło zamiast lokalnego folderu (gdy ustawione, <see cref="UseSource"/> nie ma znaczenia).</summary>
+    public IPhotoSource? Source { get; set; }
+
+    public IDownloadConditions? DownloadConditions { get; set; }
+
     public WallpaperEngine? Engine { get; private set; }
 
     public PhotoCache? Cache { get; private set; }
@@ -67,10 +72,11 @@ public sealed class EngineHarness : IAsyncDisposable
             StateFile,
             _dir.Combine("original"),
             Setter,
-            UseSource ? new LocalFolderPhotoSource(SourceFolder) : null,
+            Source ?? (UseSource ? new LocalFolderPhotoSource(SourceFolder) : null),
             Time,
             new Random(Interlocked.Increment(ref _seed)),
-            Log);
+            Log,
+            DownloadConditions);
 
         await Engine.StartAsync();
         await Engine.WhenIdleAsync();

@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ImmichWindowsWallpaper.Core.Tests/ImmichWindowsWallpaper.Core.Tests.csproj" />
+    <Project Path="tests/ImmichWindowsWallpaper.IntegrationTests/ImmichWindowsWallpaper.IntegrationTests.csproj" />
     <Project Path="tests/ImmichWindowsWallpaper.Tests/ImmichWindowsWallpaper.Tests.csproj" />
   </Folder>
 </Solution>

@@ -62,23 +62,11 @@
 
 Check that the folder %LOCALAPPDATA%\ImmichWindowsWallpaper can be written to, then start the app again.</value>
   </data>
-  <data name="TrayConnect" xml:space="preserve">
-    <value>Connect to Immich…</value>
-  </data>
-  <data name="ConnectTitle" xml:space="preserve">
-    <value>Connect to Immich</value>
-  </data>
   <data name="ConnectServerLabel" xml:space="preserve">
     <value>Immich server address</value>
   </data>
   <data name="ConnectServerExample" xml:space="preserve">
     <value>Example: https://photos.example.com or http://192.168.1.10:2283</value>
-  </data>
-  <data name="ConnectModePassword" xml:space="preserve">
-    <value>E-mail and password (the app creates an API key; the password is not saved)</value>
-  </data>
-  <data name="ConnectModeApiKey" xml:space="preserve">
-    <value>API key (for SSO/OAuth accounts)</value>
   </data>
   <data name="ConnectEmail" xml:space="preserve">
     <value>E-mail</value>
@@ -86,29 +74,11 @@ Check that the folder %LOCALAPPDATA%\ImmichWindowsWallpaper can be written to, t
   <data name="ConnectPassword" xml:space="preserve">
     <value>Password</value>
   </data>
-  <data name="ConnectApiKey" xml:space="preserve">
-    <value>API key</value>
-  </data>
-  <data name="ConnectApiKeyHint" xml:space="preserve">
-    <value>Required permissions: album.read, asset.read, asset.view. Leave empty to keep the saved key.</value>
-  </data>
   <data name="ConnectOpenApiKeysPage" xml:space="preserve">
     <value>Open the API keys page</value>
   </data>
-  <data name="ConnectButton" xml:space="preserve">
-    <value>Connect</value>
-  </data>
   <data name="ConnectConnecting" xml:space="preserve">
     <value>Connecting…</value>
-  </data>
-  <data name="ConnectFavorites" xml:space="preserve">
-    <value>Favorite photos</value>
-  </data>
-  <data name="ConnectAlbumItem" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
-  <data name="ConnectAlbumSharedItem" xml:space="preserve">
-    <value>{0} ({1}) – shared by {2}</value>
   </data>
   <data name="ConnectQuality" xml:space="preserve">
     <value>Download quality</value>
@@ -121,9 +91,6 @@ Check that the folder %LOCALAPPDATA%\ImmichWindowsWallpaper can be written to, t
   </data>
   <data name="QualityHigh" xml:space="preserve">
     <value>High (full size if the server generates it)</value>
-  </data>
-  <data name="ConnectSave" xml:space="preserve">
-    <value>Save</value>
   </data>
   <data name="ConnectCancel" xml:space="preserve">
     <value>Cancel</value>
@@ -257,12 +224,6 @@ Trust the new certificate?</value>
   <data name="ErrorNoAddresses" xml:space="preserve">
     <value>Add at least one server address.</value>
   </data>
-  <data name="ErrorNoAddressAnswers" xml:space="preserve">
-    <value>None of the server addresses answers on this network. Check the addresses, the network conditions and the connection.</value>
-  </data>
-  <data name="ConnectConnectedVia" xml:space="preserve">
-    <value>Connected to Immich {0} via “{1}”. Choose what to show:</value>
-  </data>
   <data name="ConnectSkipMetered" xml:space="preserve">
     <value>Do not download new photos on a metered connection</value>
   </data>
@@ -277,5 +238,327 @@ Trust the new certificate?</value>
   </data>
   <data name="TooltipCheckingConnection" xml:space="preserve">
     <value>Checking the connection…</value>
+  </data>
+  <data name="TrayPreviousPhoto" xml:space="preserve">
+    <value>Previous photo</value>
+  </data>
+  <data name="TrayOpenInImmich" xml:space="preserve">
+    <value>Open this photo in Immich</value>
+  </data>
+  <data name="TraySkipPhoto" xml:space="preserve">
+    <value>Skip this photo</value>
+  </data>
+  <data name="TraySettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="TrayExitRestore" xml:space="preserve">
+    <value>Exit and restore the previous wallpaper</value>
+  </data>
+  <data name="TrayRestoreFailed" xml:space="preserve">
+    <value>The previous wallpaper could not be restored (it was not remembered or the file is gone). You can choose a wallpaper in Windows Settings → Personalization → Background.</value>
+  </data>
+  <data name="TrayStatusNotConnected" xml:space="preserve">
+    <value>Not connected to Immich</value>
+  </data>
+  <data name="TrayStatusLastSync" xml:space="preserve">
+    <value>Last sync: {0}</value>
+  </data>
+  <data name="TrayStatusNeverSynced" xml:space="preserve">
+    <value>Not synced yet</value>
+  </data>
+  <data name="TrayStatusPhotos" xml:space="preserve">
+    <value>Photos in cache: {0}</value>
+  </data>
+  <data name="WizardTitle" xml:space="preserve">
+    <value>ImmichWindowsWallpaper – setup</value>
+  </data>
+  <data name="WizardStepOf" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="WizardBack" xml:space="preserve">
+    <value>&lt; Back</value>
+  </data>
+  <data name="WizardNext" xml:space="preserve">
+    <value>Next &gt;</value>
+  </data>
+  <data name="WizardSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="WizardFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="WizardClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="WizardCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="WizardServerTitle" xml:space="preserve">
+    <value>Your Immich server</value>
+  </data>
+  <data name="WizardServerIntro" xml:space="preserve">
+    <value>Enter the address you use to open Immich in the browser. You can add more addresses later (e.g. one for home and one for outside).</value>
+  </data>
+  <data name="WizardServerAddressLabel" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="WizardServerAddressHint" xml:space="preserve">
+    <value>Example: https://photos.example.com or http://192.168.1.10:2283</value>
+  </data>
+  <data name="WizardServerFound" xml:space="preserve">
+    <value>Immich {0} found.</value>
+  </data>
+  <data name="WizardSignInTitle" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="WizardSignInIntro" xml:space="preserve">
+    <value>The app needs read-only access to your albums. With e-mail and password it creates an API key with minimal permissions; the password is not saved.</value>
+  </data>
+  <data name="WizardAlbumsTitle" xml:space="preserve">
+    <value>What to show</value>
+  </data>
+  <data name="WizardAlbumsIntro" xml:space="preserve">
+    <value>Choose one or more albums, or your favorite photos. Shared albums are listed too.</value>
+  </data>
+  <data name="WizardNoAlbums" xml:space="preserve">
+    <value>You have no albums yet. You can show your favorite photos, or create an album in Immich and come back.</value>
+  </data>
+  <data name="WizardDisplayTitle" xml:space="preserve">
+    <value>How often and how</value>
+  </data>
+  <data name="WizardDisplayIntro" xml:space="preserve">
+    <value>The defaults work well for most people; you can skip this step and change it later in the settings.</value>
+  </data>
+  <data name="WizardDoneTitle" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="WizardDoneDownloading" xml:space="preserve">
+    <value>Downloading the first photos…</value>
+  </data>
+  <data name="WizardDoneSuccess" xml:space="preserve">
+    <value>Your wallpaper is set. A new photo will appear at the interval you chose.</value>
+  </data>
+  <data name="WizardDoneOffline" xml:space="preserve">
+    <value>The server cannot be reached right now, so the Windows wallpaper stays unchanged. The app will try again on its own when the connection is back.</value>
+  </data>
+  <data name="WizardDoneEmpty" xml:space="preserve">
+    <value>The selected albums have no photos yet, so the Windows wallpaper stays unchanged. Add photos in Immich or choose other albums in the settings.</value>
+  </data>
+  <data name="WizardDoneSlow" xml:space="preserve">
+    <value>Downloading is taking longer than usual. The wallpaper will change as soon as the first photo arrives; you can close this window.</value>
+  </data>
+  <data name="WizardTrayHint" xml:space="preserve">
+    <value>The app runs in the notification area next to the clock (it may be hidden under the ^ arrow). Right-click the icon for the next or previous photo, pause and settings; double-click it for the next photo. It starts with Windows; you can turn this off in the settings.</value>
+  </data>
+  <data name="AlbumsFavorites" xml:space="preserve">
+    <value>Favorite photos</value>
+  </data>
+  <data name="AlbumsListName" xml:space="preserve">
+    <value>Albums</value>
+  </data>
+  <data name="AlbumsColumnName" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="AlbumsColumnPhotos" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="AlbumsColumnOwner" xml:space="preserve">
+    <value>Shared by</value>
+  </data>
+  <data name="AlbumsShared" xml:space="preserve">
+    <value>shared</value>
+  </data>
+  <data name="DisplayInterval" xml:space="preserve">
+    <value>Change the wallpaper every</value>
+  </data>
+  <data name="IntervalMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="IntervalHoursFormat" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="DisplayFit" xml:space="preserve">
+    <value>Fit</value>
+  </data>
+  <data name="FitFill" xml:space="preserve">
+    <value>Fill</value>
+  </data>
+  <data name="FitFit" xml:space="preserve">
+    <value>Fit</value>
+  </data>
+  <data name="FitStretch" xml:space="preserve">
+    <value>Stretch</value>
+  </data>
+  <data name="FitCenter" xml:space="preserve">
+    <value>Center</value>
+  </data>
+  <data name="FitSpan" xml:space="preserve">
+    <value>Span across all monitors</value>
+  </data>
+  <data name="DisplayBackground" xml:space="preserve">
+    <value>Background color</value>
+  </data>
+  <data name="DisplayBackgroundChoose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="DisplayBackgroundHint" xml:space="preserve">
+    <value>Visible around the photo with “Fit” and “Center”.</value>
+  </data>
+  <data name="DisplayChangeOnStartup" xml:space="preserve">
+    <value>Change when the app starts</value>
+  </data>
+  <data name="DisplayChangeOnUnlock" xml:space="preserve">
+    <value>Change after unlocking the computer</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>ImmichWindowsWallpaper – settings</value>
+  </data>
+  <data name="SettingsTabConnection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="SettingsTabAlbums" xml:space="preserve">
+    <value>Albums</value>
+  </data>
+  <data name="SettingsTabDisplay" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="SettingsTabAdvanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="SettingsClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="SettingsSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="SettingsAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="SettingsAccountSignedIn" xml:space="preserve">
+    <value>Signed in with a read-only API key.</value>
+  </data>
+  <data name="SettingsAccountSignedOut" xml:space="preserve">
+    <value>Not signed in: photos come from the cache only.</value>
+  </data>
+  <data name="SettingsSignIn" xml:space="preserve">
+    <value>Sign in…</value>
+  </data>
+  <data name="SettingsSignInAgain" xml:space="preserve">
+    <value>Sign in again…</value>
+  </data>
+  <data name="SettingsSignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="SettingsSignOutConfirm" xml:space="preserve">
+    <value>Remove the API key from this computer? Photos already in the cache will keep changing.</value>
+  </data>
+  <data name="SettingsSignedOutMessage" xml:space="preserve">
+    <value>The key was removed from this computer. To revoke it completely, delete “{0}” in Immich: Account settings → API keys.
+
+Open that page now?</value>
+  </data>
+  <data name="SettingsReloadAlbums" xml:space="preserve">
+    <value>Refresh list</value>
+  </data>
+  <data name="SettingsAlbumsLoading" xml:space="preserve">
+    <value>Loading albums…</value>
+  </data>
+  <data name="SettingsAlbumsSignInFirst" xml:space="preserve">
+    <value>Sign in on the Connection tab to choose albums.</value>
+  </data>
+  <data name="SettingsAlbumsMissing" xml:space="preserve">
+    <value>{0} of the selected albums no longer exist or are no longer shared with you.</value>
+  </data>
+  <data name="SettingsExcludedLabel" xml:space="preserve">
+    <value>Skipped photos (never shown)</value>
+  </data>
+  <data name="SettingsRestorePhoto" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="SettingsOpenInImmich" xml:space="preserve">
+    <value>Open in Immich</value>
+  </data>
+  <data name="AdvancedCache" xml:space="preserve">
+    <value>Photo cache</value>
+  </data>
+  <data name="AdvancedCachePhotos" xml:space="preserve">
+    <value>Photos:</value>
+  </data>
+  <data name="AdvancedCacheSize" xml:space="preserve">
+    <value>Size (MB):</value>
+  </data>
+  <data name="AdvancedCacheHint" xml:space="preserve">
+    <value>Photos are kept on this computer so the wallpaper changes even without a connection. The older ones are removed when a limit is reached.</value>
+  </data>
+  <data name="AdvancedAutostart" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="AdvancedLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Same as Windows</value>
+  </data>
+  <data name="AdvancedRestartNow" xml:space="preserve">
+    <value>Restart now</value>
+  </data>
+  <data name="AdvancedTroubleshooting" xml:space="preserve">
+    <value>Troubleshooting</value>
+  </data>
+  <data name="AdvancedExportLogs" xml:space="preserve">
+    <value>Export logs…</value>
+  </data>
+  <data name="AdvancedDiagnostics" xml:space="preserve">
+    <value>Diagnostics…</value>
+  </data>
+  <data name="AdvancedOpenDataFolder" xml:space="preserve">
+    <value>Open the data folder</value>
+  </data>
+  <data name="AdvancedVersion" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="LogExportFilter" xml:space="preserve">
+    <value>ZIP archive (*.zip)|*.zip</value>
+  </data>
+  <data name="LogExportDone" xml:space="preserve">
+    <value>Saved: {0}
+
+The file contains logs and settings without the API key. Attach it to the bug report.</value>
+  </data>
+  <data name="LogExportFailed" xml:space="preserve">
+    <value>The logs could not be exported: {0}. Choose another folder, e.g. Desktop.</value>
+  </data>
+  <data name="AddressColumnResult" xml:space="preserve">
+    <value>Test result</value>
+  </data>
+  <data name="AddressTest" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="AddressTesting" xml:space="preserve">
+    <value>Testing…</value>
+  </data>
+  <data name="AddressTestOk" xml:space="preserve">
+    <value>OK: Immich {0}, {1} ms</value>
+  </data>
+  <data name="AddressRemoveConfirm" xml:space="preserve">
+    <value>Remove the address “{0}”?</value>
+  </data>
+  <data name="DiagnosticsTitle" xml:space="preserve">
+    <value>ImmichWindowsWallpaper – diagnostics</value>
+  </data>
+  <data name="DiagnosticsCheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="DiagnosticsCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="ConnectModePassword" xml:space="preserve">
+    <value>E-mail and password</value>
+  </data>
+  <data name="ConnectModeApiKey" xml:space="preserve">
+    <value>I have an API key (e.g. for SSO/OAuth accounts)</value>
+  </data>
+  <data name="ConnectApiKeyHint" xml:space="preserve">
+    <value>Create it in Immich: Account settings → API keys, with the permissions album.read, asset.read and asset.view.</value>
   </data>
 </root>

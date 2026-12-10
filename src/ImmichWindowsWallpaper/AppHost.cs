@@ -2,11 +2,12 @@ using System.Runtime.InteropServices;
 using ImmichWindowsWallpaper.Core;
 using ImmichWindowsWallpaper.Core.Cache;
 using ImmichWindowsWallpaper.Core.Engine;
-using ImmichWindowsWallpaper.Core.Immich;
 using ImmichWindowsWallpaper.Core.IO;
+using ImmichWindowsWallpaper.Core.Immich;
 using ImmichWindowsWallpaper.Core.Logging;
 using ImmichWindowsWallpaper.Core.Network;
 using ImmichWindowsWallpaper.Core.Settings;
+using ImmichWindowsWallpaper.Core.Setup;
 using ImmichWindowsWallpaper.Core.Sources;
 using ImmichWindowsWallpaper.Platform;
 
@@ -30,8 +31,10 @@ internal sealed class AppHost : IAsyncDisposable
         ApiKeyVault vault,
         WindowsNetworkInfo network,
         NetworkMemory networkMemory,
+        AppPaths paths,
         string? settingsBackupPath)
     {
+        Paths = paths;
         Log = log;
         Masker = masker;
         _settingsStore = settingsStore;
@@ -46,6 +49,11 @@ internal sealed class AppHost : IAsyncDisposable
     }
 
     public IAppLog Log { get; }
+
+    public AppPaths Paths { get; }
+
+    /// <summary>ALB-1: miniatury okładek albumów (kreator, ustawienia).</summary>
+    public AlbumCoverStore Covers { get; private set; } = null!;
 
     public SecretMasker Masker { get; }
 
@@ -79,10 +87,14 @@ internal sealed class AppHost : IAsyncDisposable
     /// <summary>Ustawiona, gdy plik ustawień był uszkodzony i zastąpiono go domyślnym (do komunikatu dla użytkownika).</summary>
     public string? SettingsBackupPath { get; }
 
-    public static AppHost Create()
+    public static AppHost Create() =>
+        Create(AppPaths.ForLocalAppData(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
+
+    /// <summary>Z podanym folderem danych (testy okien w innym folderze niż prawdziwa instalacja).</summary>
+    public static AppHost Create(AppPaths paths)
     {
+        ArgumentNullException.ThrowIfNull(paths);
         var time = TimeProvider.System;
-        var paths = AppPaths.ForLocalAppData(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         paths.EnsureCreated();
 
         var masker = new SecretMasker();
@@ -98,9 +110,11 @@ internal sealed class AppHost : IAsyncDisposable
         var vault = new ApiKeyVault(new DpapiSecretProtector(), masker);
         var backup = loaded.Status == JsonLoadStatus.RecoveredFromCorruption ? loaded.BackupPath : null;
         var network = new WindowsNetworkInfo(log);
-        var host = new AppHost(log, masker, settingsStore, settings, trust, http, vault, network, new NetworkMemory(paths.NetworkStateFile, log), backup);
+        var host = new AppHost(log, masker, settingsStore, settings, trust, http, vault, network, new NetworkMemory(paths.NetworkStateFile, log), paths, backup);
 
-        var cache = PhotoCache.Open(paths.CacheDirectory, new GdiImageValidator(), time, log, new WicImageConverter(log));
+        var converter = new WicImageConverter(log);
+        host.Covers = new AlbumCoverStore(paths.AlbumCoversDirectory, converter, log);
+        var cache = PhotoCache.Open(paths.CacheDirectory, new GdiImageValidator(), time, log, converter);
         var source = host.CreateSource(settings);
         if (source is null)
         {
@@ -129,26 +143,74 @@ internal sealed class AppHost : IAsyncDisposable
     public ImmichClient CreateClient(Uri serverUrl, string? apiKey = null) => new(Http, serverUrl, apiKey, Trust);
 
     /// <summary>
-    /// Zapisuje nową konfigurację połączenia i przełącza źródło zdjęć bez restartu.
-    /// ALB-5: stare zdjęcia zostają w rotacji, dopóki nie przyjdą pierwsze nowe.
+    /// Zapisuje ustawienia od razu (bez „Zastosuj”). Zmiana źródła zdjęć przełącza je bez restartu
+    /// (ALB-5: stare zdjęcia zostają w rotacji, dopóki nie przyjdą pierwsze nowe); pozostałe zmiany trafiają do silnika.
     /// </summary>
     public async Task ApplySettingsAsync(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var normalized = settings.Normalize();
-        if (!_settingsStore.Save(normalized))
+        var previous = Save(normalized);
+        if (SourceChanged(previous, normalized))
         {
-            throw new IOException("The settings file was written by a newer version of the application.");
+            Log.Info($"Connection settings saved: {normalized.ServerAddresses.Count} server addresses, {normalized.AlbumIds.Count} albums, favorites {(normalized.IncludeFavorites ? "on" : "off")}, quality {normalized.DownloadQuality}.");
+            await Engine.ReconfigureAsync(normalized, CreateSource(normalized)).ConfigureAwait(false);
+        }
+        else
+        {
+            Log.Info("Settings saved.");
+            await Engine.UpdateSettingsAsync(normalized).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>WP-11: „Pomiń to zdjęcie”: lista wykluczeń w ustawieniach, tapeta zmienia się od razu.</summary>
+    public async Task ExcludeCurrentPhotoAsync()
+    {
+        if (Engine.Status.CurrentPhotoId is not { } id)
+        {
+            return;
         }
 
+        var settings = (Settings with { ExcludedPhotoIds = [.. Settings.ExcludedPhotoIds, id] }).Normalize();
+        Save(settings);
+        await Engine.ExcludeAsync(id, settings).ConfigureAwait(false);
+    }
+
+    /// <summary>Zmiana na bazie bieżących ustawień (okno ustawień zapisuje każdą zmianę osobno).</summary>
+    public Task UpdateSettingsAsync(Func<AppSettings, AppSettings> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return ApplySettingsAsync(change(Settings));
+    }
+
+    /// <summary>Adres używany teraz (NET-4) albo pierwszy z listy, np. do „Otwórz w Immich”.</summary>
+    public ServerAddress? PreferredAddress =>
+        Router.Status.Address ?? (Settings.ServerAddresses is [var first, ..] ? first : null);
+
+    /// <summary>Zapisuje na dysk i w pamięci; zwraca poprzednie ustawienia.</summary>
+    private AppSettings Save(AppSettings normalized)
+    {
         lock (_settingsGate)
         {
-            _settings = normalized;
-        }
+            if (!_settingsStore.Save(normalized))
+            {
+                throw new IOException("The settings file was written by a newer version of the application.");
+            }
 
-        Log.Info($"Connection settings saved: {normalized.ServerAddresses.Count} server addresses, {normalized.AlbumIds.Count} albums, favorites {(normalized.IncludeFavorites ? "on" : "off")}, quality {normalized.DownloadQuality}.");
-        await Engine.ReconfigureAsync(normalized, CreateSource(normalized)).ConfigureAwait(false);
+            var previous = _settings;
+            _settings = normalized;
+            return previous;
+        }
     }
+
+    private static bool SourceChanged(AppSettings previous, AppSettings next) =>
+        !previous.ServerAddresses.SequenceEqual(next.ServerAddresses)
+        || previous.ProtectedApiKey != next.ProtectedApiKey
+        || previous.LocalFolderPath != next.LocalFolderPath
+        || previous.IncludeFavorites != next.IncludeFavorites
+        || previous.DownloadQuality != next.DownloadQuality
+        || !previous.AlbumIds.SequenceEqual(next.AlbumIds, StringComparer.OrdinalIgnoreCase)
+        || !previous.ExcludedPhotoIds.SequenceEqual(next.ExcludedPhotoIds, StringComparer.OrdinalIgnoreCase);
 
     public async Task StartAsync()
     {

@@ -269,6 +269,39 @@ public sealed class WallpaperEngine : IAsyncDisposable
         await NotifyAsync(ScheduleTrigger.SettingsChanged).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// NET-4: źródło jest dostępne pod innym adresem albo znów odpowiada (zmiana sieci, wybudzenie, błąd połączenia).
+    /// Trwająca synchronizacja jest przerywana i rusza od nowa; nieudana poprzednia jest ponawiana od razu,
+    /// bez czekania <see cref="SyncRetryInterval"/>. Po udanej synchronizacji nic się nie dzieje.
+    /// </summary>
+    public async Task NotifyConnectivityChangedAsync()
+    {
+        if (!_started || _source is null)
+        {
+            return;
+        }
+
+        if (Volatile.Read(ref _syncRunning) == 1)
+        {
+            Volatile.Write(ref _syncRequestedAgain, 1);
+            CancelRunningSync();
+            return;
+        }
+
+        var retry = false;
+        await WithLockAsync(() =>
+        {
+            var attempt = _state.LastSyncAttemptUtc;
+            retry = attempt is null || _state.LastSuccessfulSyncUtc is not { } success || success < attempt;
+        }).ConfigureAwait(false);
+
+        if (retry)
+        {
+            _log.Info("Connection changed; retrying the sync now.");
+            RunInBackground(SyncAsync);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_shutdown.IsCancellationRequested)
@@ -498,7 +531,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
         }
         catch (OperationCanceledException) when (!_shutdown.IsCancellationRequested)
         {
-            _log.Info("Sync cancelled: the photo source has changed.");
+            _log.Info("Sync cancelled: the photo source or the server address has changed.");
         }
         finally
         {

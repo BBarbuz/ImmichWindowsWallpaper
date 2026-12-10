@@ -26,6 +26,8 @@ public sealed class FakePhotoSource(string name = "Fake") : IPhotoSource
 
     public int Downloads { get; private set; }
 
+    public int ListCalls { get; private set; }
+
     public void Add(int count, string prefix)
     {
         for (var i = 0; i < count; i++)
@@ -36,6 +38,7 @@ public sealed class FakePhotoSource(string name = "Fake") : IPhotoSource
 
     public Task<IReadOnlyList<PhotoSourceItem>> ListAsync(CancellationToken cancellationToken)
     {
+        ListCalls++;
         if (Unavailable)
         {
             throw new PhotoSourceUnavailableException("offline");

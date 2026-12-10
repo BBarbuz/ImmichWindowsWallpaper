@@ -7,8 +7,11 @@ namespace ImmichWindowsWallpaper.Core.Settings;
 /// <summary>Plik <c>settings.json</c>: odczyt z migracjami (UPD-3), odzyskiwanie po uszkodzeniu, zapis atomowy.</summary>
 public sealed class SettingsStore
 {
-    /// <summary>Migracje formatu: klucz = wersja źródłowa. Na razie jest tylko wersja 1.</summary>
-    private static readonly Dictionary<int, Action<JsonObject>> Migrations = [];
+    /// <summary>Migracje formatu: klucz = wersja źródłowa.</summary>
+    private static readonly Dictionary<int, Action<JsonObject>> Migrations = new()
+    {
+        [1] = MigrateFrom1,
+    };
 
     private readonly JsonFileStore<AppSettings> _store;
     private bool _readOnly;
@@ -37,6 +40,20 @@ public sealed class SettingsStore
         }
 
         return result with { Value = normalized };
+    }
+
+    /// <summary>
+    /// 1 → 2 (M3, NET-1): jedno pole <c>serverUrl</c> staje się pierwszym adresem na liście <c>serverAddresses</c>,
+    /// bez warunku sieci. Nazwa jest uzupełniana z adresu przy normalizacji.
+    /// </summary>
+    private static void MigrateFrom1(JsonObject settings)
+    {
+        var url = settings["serverUrl"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        settings.Remove("serverUrl");
+        if (!string.IsNullOrWhiteSpace(url) && settings["serverAddresses"] is null)
+        {
+            settings["serverAddresses"] = new JsonArray(new JsonObject { ["name"] = string.Empty, ["url"] = url.Trim() });
+        }
     }
 
     /// <summary>Zapisuje ustawienia. Nie nadpisuje pliku z nowszej wersji aplikacji (np. po powrocie do starszej wersji).</summary>

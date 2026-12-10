@@ -13,13 +13,15 @@ public sealed class ImmichPhotoSource : IPhotoSource
     /// <summary>DL-4: ponowienia z rosnącym odstępem przy chwilowych błędach.</summary>
     public static readonly IReadOnlyList<TimeSpan> DefaultRetryDelays = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
 
-    private readonly ImmichClient _client;
+    private readonly IImmichClientProvider _clients;
     private readonly IReadOnlyList<ImmichPhotoScope> _scopes;
     private readonly Func<ImmichImageSize> _imageSize;
     private readonly IAppLog _log;
     private readonly TimeProvider _time;
     private readonly IReadOnlyList<TimeSpan> _retryDelays;
+    private volatile ImmichClient? _client;
 
+    /// <summary>Jeden stały adres serwera.</summary>
     public ImmichPhotoSource(
         ImmichClient client,
         IReadOnlyList<ImmichPhotoScope> scopes,
@@ -27,8 +29,20 @@ public sealed class ImmichPhotoSource : IPhotoSource
         IAppLog log,
         TimeProvider time,
         IReadOnlyList<TimeSpan>? retryDelays = null)
+        : this(new FixedClientProvider(client), scopes, imageSize, log, time, retryDelays)
     {
-        _client = client ?? throw new ArgumentNullException(nameof(client));
+    }
+
+    /// <summary>Adres wybierany według bieżącej sieci (NET-4).</summary>
+    public ImmichPhotoSource(
+        IImmichClientProvider clients,
+        IReadOnlyList<ImmichPhotoScope> scopes,
+        Func<ImmichImageSize> imageSize,
+        IAppLog log,
+        TimeProvider time,
+        IReadOnlyList<TimeSpan>? retryDelays = null)
+    {
+        _clients = clients ?? throw new ArgumentNullException(nameof(clients));
         ArgumentNullException.ThrowIfNull(scopes);
         _scopes = [.. scopes.Distinct()];
         _imageSize = imageSize ?? throw new ArgumentNullException(nameof(imageSize));
@@ -43,10 +57,13 @@ public sealed class ImmichPhotoSource : IPhotoSource
 
     public async Task<IReadOnlyList<PhotoSourceItem>> ListAsync(CancellationToken cancellationToken)
     {
+        _client = null;
+        var client = await _clients.GetClientAsync(cancellationToken).ConfigureAwait(false)
+            ?? throw new PhotoSourceUnavailableException("No server address answers on this network.");
         try
         {
             // NET-5: klucz idzie dopiero pod adres, który odpowiedział na ping; CON-5: wersja przy każdym połączeniu.
-            await ImmichConnector.CheckServerAsync(_client, cancellationToken).ConfigureAwait(false);
+            await ImmichConnector.CheckServerAsync(client, cancellationToken).ConfigureAwait(false);
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
             var items = new List<PhotoSourceItem>();
@@ -55,10 +72,10 @@ public sealed class ImmichPhotoSource : IPhotoSource
                 var before = items.Count;
                 try
                 {
-                    var buckets = await WithRetryAsync(ct => _client.GetTimeBucketsAsync(scope, ct), cancellationToken).ConfigureAwait(false);
+                    var buckets = await WithRetryAsync(ct => client.GetTimeBucketsAsync(scope, ct), cancellationToken).ConfigureAwait(false);
                     foreach (var bucket in buckets)
                     {
-                        var bucketIds = await WithRetryAsync(ct => _client.GetImageIdsAsync(scope, bucket, ct), cancellationToken).ConfigureAwait(false);
+                        var bucketIds = await WithRetryAsync(ct => client.GetImageIdsAsync(scope, bucket, ct), cancellationToken).ConfigureAwait(false);
                         foreach (var id in bucketIds)
                         {
                             if (ids.Add(id))
@@ -79,10 +96,17 @@ public sealed class ImmichPhotoSource : IPhotoSource
             }
 
             _log.Info($"Immich: {items.Count} photos in {_scopes.Count} selected collections.");
+            _client = client;
             return items;
         }
         catch (ImmichException ex)
         {
+            if (ex.Kind == ImmichErrorKind.Unreachable)
+            {
+                // NET-4: błąd połączenia uruchamia wybór adresu; kolejna synchronizacja użyje nowego.
+                _clients.ReportUnreachable(client);
+            }
+
             throw new PhotoSourceUnavailableException(ex.Message, ex);
         }
     }
@@ -91,6 +115,11 @@ public sealed class ImmichPhotoSource : IPhotoSource
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(destination);
+
+        // Pobieranie idzie pod adres, z którego pobrano listę: ten przeszedł ping (NET-5).
+        var client = _client
+            ?? await _clients.GetClientAsync(cancellationToken).ConfigureAwait(false)
+            ?? throw new PhotoSourceUnavailableException("No server address answers on this network.");
         var start = destination.CanSeek ? destination.Position : 0;
         var attempt = 0;
         try
@@ -104,7 +133,7 @@ public sealed class ImmichPhotoSource : IPhotoSource
                         destination.Position = start;
                     }
 
-                    return await _client.DownloadImageAsync(item.SourceRef, _imageSize(), destination, ct).ConfigureAwait(false);
+                    return await client.DownloadImageAsync(item.SourceRef, _imageSize(), destination, ct).ConfigureAwait(false);
                 },
                 cancellationToken,
                 canRetry: destination.CanSeek).ConfigureAwait(false);
@@ -113,6 +142,11 @@ public sealed class ImmichPhotoSource : IPhotoSource
             or ImmichErrorKind.CertificateUntrusted or ImmichErrorKind.CertificateChanged)
         {
             // Serwer zniknął albo klucz przestał działać: reszta pobrań w tej synchronizacji nie ma sensu.
+            if (ex.Kind == ImmichErrorKind.Unreachable)
+            {
+                _clients.ReportUnreachable(client);
+            }
+
             throw new PhotoSourceUnavailableException(ex.Message, ex);
         }
         catch (ImmichException ex)

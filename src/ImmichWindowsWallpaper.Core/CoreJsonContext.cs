@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ImmichWindowsWallpaper.Core.Cache;
+using ImmichWindowsWallpaper.Core.Network;
 using ImmichWindowsWallpaper.Core.Settings;
 using ImmichWindowsWallpaper.Core.State;
 
@@ -16,4 +17,5 @@ namespace ImmichWindowsWallpaper.Core;
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(AppState))]
 [JsonSerializable(typeof(CacheIndex))]
+[JsonSerializable(typeof(NetworkMemoryFile))]
 internal sealed partial class CoreJsonContext : JsonSerializerContext;

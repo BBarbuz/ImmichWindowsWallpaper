@@ -70,8 +70,6 @@ internal static class Strings
 
     public static string ConnectConnecting => Get();
 
-    public static string ConnectConnected => Get();
-
     public static string ConnectFavorites => Get();
 
     public static string ConnectAlbumItem => Get();
@@ -125,6 +123,58 @@ internal static class Strings
     public static string ErrorUnexpected => Get();
 
     public static string ErrorNeedCredentials => Get();
+
+    public static string ConnectAddressesLabel => Get();
+
+    public static string AddressColumnName => Get();
+
+    public static string AddressColumnUrl => Get();
+
+    public static string AddressColumnNetwork => Get();
+
+    public static string AddressAnyNetwork => Get();
+
+    public static string AddressAdd => Get();
+
+    public static string AddressEdit => Get();
+
+    public static string AddressRemove => Get();
+
+    public static string AddressUp => Get();
+
+    public static string AddressDown => Get();
+
+    public static string AddressAddCurrentNetwork => Get();
+
+    public static string AddressAnyNetworkButton => Get();
+
+    public static string AddressNetworkHint => Get();
+
+    public static string AddressNeedsNetworkWarning => Get();
+
+    public static string AddressNoNetwork => Get();
+
+    public static string AddressDialogTitle => Get();
+
+    public static string AddressDialogName => Get();
+
+    public static string AddressDialogOk => Get();
+
+    public static string ErrorNoAddresses => Get();
+
+    public static string ErrorNoAddressAnswers => Get();
+
+    public static string ConnectConnectedVia => Get();
+
+    public static string ConnectSkipMetered => Get();
+
+    public static string TooltipConnected => Get();
+
+    public static string TooltipOffline => Get();
+
+    public static string TooltipConnecting => Get();
+
+    public static string TooltipCheckingConnection => Get();
 
     public static string Format(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
 

@@ -167,6 +167,104 @@ public sealed class EngineSourceTests : IAsyncDisposable
         Assert.Contains(_h.Log.Lines, l => l.Contains("Sync cancelled", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task NET4_ServerReachableAgain_RetriesFailedSyncAtOnce()
+    {
+        var source = new FakePhotoSource { Unavailable = true };
+        source.Add(3, "p");
+        _h.Source = source;
+        await _h.StartAsync();
+        Assert.Equal(0, _h.Cache!.Count);
+
+        source.Unavailable = false;
+        await _h.Engine!.NotifyConnectivityChangedAsync();
+        await _h.IdleAsync();
+
+        Assert.Equal(3, _h.Cache.Count);
+        Assert.Equal(2, source.ListCalls);
+    }
+
+    [Fact]
+    public async Task NET4_AddressChange_AfterSuccessfulSync_DoesNotSyncAgain()
+    {
+        var source = new FakePhotoSource();
+        source.Add(3, "p");
+        _h.Source = source;
+        await _h.StartAsync();
+
+        await _h.Engine!.NotifyConnectivityChangedAsync();
+        await _h.IdleAsync();
+
+        Assert.Equal(1, source.ListCalls);
+    }
+
+    [Fact]
+    public async Task NET4_AddressChange_DuringSync_RestartsItWithTheNewAddress()
+    {
+        var source = new HangOnceSource();
+        _h.Source = source;
+        var start = _h.StartAsync();
+        await source.Hanging.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        await _h.Engine!.NotifyConnectivityChangedAsync();
+        await start;
+        await _h.IdleAsync();
+
+        Assert.Equal(2, source.ListCalls);
+        Assert.Equal(["h-1", "h-2"], CachedIds().Order());
+        Assert.NotNull(_h.Engine.Status.LastSuccessfulSyncUtc);
+    }
+
+    [Fact]
+    public async Task NET7_MeteredConnection_StopsDownloads_RotationContinues()
+    {
+        await _h.SeedCacheAsync(2);
+        var source = new FakePhotoSource();
+        source.Add(4, "n");
+        var network = new FakeNetworkInfo { Metered = true };
+        _h.Source = source;
+        _h.DownloadConditions = new DownloadPolicy(() => null, network, () => true);
+        await _h.StartAsync();
+
+        Assert.Equal(0, source.Downloads);
+        Assert.Contains(_h.Log.Lines, l => l.Contains("Sync stopped (metered connection)", StringComparison.Ordinal));
+        Assert.True(await _h.Engine!.NextAsync());
+
+        network.Metered = false;
+        await _h.Engine.NotifyConnectivityChangedAsync();
+        await _h.IdleAsync();
+        Assert.Equal(4, source.Downloads);
+    }
+
+    /// <summary>Pierwsze pobranie wisi (stary adres, który przestał odpowiadać), kolejne działają.</summary>
+    private sealed class HangOnceSource : IPhotoSource
+    {
+        private int _hung;
+
+        public TaskCompletionSource Hanging { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int ListCalls { get; private set; }
+
+        public string Name => "HangOnce";
+
+        public Task<IReadOnlyList<PhotoSourceItem>> ListAsync(CancellationToken cancellationToken)
+        {
+            ListCalls++;
+            return Task.FromResult<IReadOnlyList<PhotoSourceItem>>([new PhotoSourceItem("h-1", null, "1"), new PhotoSourceItem("h-2", null, "2")]);
+        }
+
+        public async Task CopyToAsync(PhotoSourceItem item, Stream destination, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Exchange(ref _hung, 1) == 0)
+            {
+                Hanging.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            await destination.WriteAsync(TestImages.Jpeg(item.Id.GetHashCode(StringComparison.Ordinal)), cancellationToken);
+        }
+    }
+
     private sealed class SwitchableConditions : IDownloadConditions
     {
         public string? Reason { get; set; }

@@ -15,6 +15,21 @@ public sealed class SettingsTests : IDisposable
     private string SettingsPath => _dir.Combine("settings.json");
 
     [Fact]
+    public void FieldsMissingFromFile_GetDefaults_NotZero()
+    {
+        File.WriteAllText(SettingsPath, """{ "schemaVersion": 2, "changeOnStartup": true }""");
+
+        var settings = new SettingsStore(SettingsPath, _log).Load().Value;
+
+        Assert.True(settings.ChangeOnStartup);
+        Assert.Equal(AppSettings.DefaultIntervalMinutes, settings.IntervalMinutes);
+        Assert.Equal(AppSettings.DefaultCacheMaxPhotos, settings.CacheMaxPhotos);
+        Assert.Equal(AppSettings.DefaultCacheMaxBytes, settings.CacheMaxBytes);
+        Assert.Equal(WallpaperFit.Fill, settings.Fit);
+        Assert.True(settings.SkipDownloadsOnMeteredConnection);
+    }
+
+    [Fact]
     public void Missing_UsesDefaults_AndCreatesFile()
     {
         var result = new SettingsStore(SettingsPath, _log).Load();

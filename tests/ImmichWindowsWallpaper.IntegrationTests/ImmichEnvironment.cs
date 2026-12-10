@@ -71,6 +71,9 @@ public sealed class ImmichEnvironment : IAsyncLifetime
 
     public ImmichClient Client(string? apiKey = null) => new(_http, Url!, apiKey);
 
+    /// <summary>Klient aplikacji dla innego adresu (M3: kilka adresów jednego serwera).</summary>
+    public ImmichClient ClientFor(Uri url, string? apiKey = null) => new(_http, url, apiKey);
+
     public async ValueTask InitializeAsync()
     {
         if (Url is null)

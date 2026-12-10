@@ -685,6 +685,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
                 SetConflictLocked(WallpaperConflict.None);
             }
 
+            RememberBackgroundModeLocked();
             return true;
         }
         catch (WallpaperNotAppliedException ex)
@@ -761,7 +762,15 @@ public sealed class WallpaperEngine : IAsyncDisposable
             return false;
         }
 
-        if (mode is DesktopBackgroundMode.Slideshow or DesktopBackgroundMode.Spotlight)
+        if (_state.BackgroundModeAfterChange is not { } baseline)
+        {
+            // Stan sprzed M5: punkt odniesienia to tło widziane teraz.
+            _state.BackgroundModeAfterChange = mode;
+            SaveStateLocked();
+            baseline = mode;
+        }
+
+        if (mode is DesktopBackgroundMode.Slideshow or DesktopBackgroundMode.Spotlight && mode != baseline)
         {
             _state.ConflictPaused = true;
             SetConflictLocked(mode == DesktopBackgroundMode.Slideshow ? WallpaperConflict.Slideshow : WallpaperConflict.Spotlight);
@@ -776,6 +785,26 @@ public sealed class WallpaperEngine : IAsyncDisposable
         }
 
         return true;
+    }
+
+    private void RememberBackgroundModeLocked()
+    {
+        if (_environment is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _state.BackgroundModeAfterChange = _environment.GetBackgroundMode();
+        }
+#pragma warning disable CA1031 // Brak odczytu oznacza tylko brak punktu odniesienia.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _log.Debug($"Could not read the Windows background settings: {ex.Message}");
+            _state.BackgroundModeAfterChange = null;
+        }
     }
 
     private void SetConflictLocked(WallpaperConflict conflict)

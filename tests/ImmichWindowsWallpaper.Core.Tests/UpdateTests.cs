@@ -189,6 +189,24 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task UPD1_InstallAfterRestart_FetchesTheReleaseAgain()
+    {
+        Release("v0.2.0", "0.2.0");
+        using (var first = Create())
+        {
+            await first.CheckIfDueAsync(true, TestContext.Current.CancellationToken);
+        }
+
+        using var restarted = Create();
+        Assert.Equal("0.2.0", restarted.AvailableVersion);
+
+        var path = await restarted.DownloadInstallerAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(path));
+        Assert.Equal(2, _github.Requests.Count);
+    }
+
+    [Fact]
     public async Task UPD1_Download_WrongChecksum_IsRejectedAndDeleted()
     {
         Release("v0.2.0", "0.2.0", sums: new string('a', 64) + "  ImmichWindowsWallpaper-Setup-0.2.0.exe\n");

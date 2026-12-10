@@ -561,4 +561,130 @@ The file contains logs and settings without the API key. Attach it to the bug re
   <data name="ConnectApiKeyHint" xml:space="preserve">
     <value>Create it in Immich: Account settings → API keys, with the permissions album.read, asset.read and asset.view.</value>
   </data>
+  <data name="NotifyOfflineTitle" xml:space="preserve">
+    <value>No connection to Immich</value>
+  </data>
+  <data name="NotifyOfflineBody" xml:space="preserve">
+    <value>I haven't been able to reach your Immich server for {0} days. Showing {1} photos from the cache.</value>
+  </data>
+  <data name="NotifyButtonCheckSettings" xml:space="preserve">
+    <value>Check settings</value>
+  </data>
+  <data name="NotifyButtonDontRemind" xml:space="preserve">
+    <value>Don't remind me</value>
+  </data>
+  <data name="NotifyApiKeyTitle" xml:space="preserve">
+    <value>Immich rejects the API key</value>
+  </data>
+  <data name="NotifyApiKeyBody" xml:space="preserve">
+    <value>The API key was revoked or lacks the required permissions. Sign in again to get new photos; until then I show photos from the cache.</value>
+  </data>
+  <data name="NotifyButtonSignIn" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="NotifyAlbumTitle" xml:space="preserve">
+    <value>Album not available</value>
+  </data>
+  <data name="NotifyAlbumBody" xml:space="preserve">
+    <value>Selected albums that the server no longer shares: {0}. They were deleted or are no longer shared with you; their photos will be removed from the cache.</value>
+  </data>
+  <data name="NotifyButtonChooseAlbum" xml:space="preserve">
+    <value>Choose an album</value>
+  </data>
+  <data name="NotifyVersionTitle" xml:space="preserve">
+    <value>Unsupported Immich version</value>
+  </data>
+  <data name="NotifyVersionBody" xml:space="preserve">
+    <value>The server runs Immich {0}, but this app needs at least {1}. Update Immich on the server; until then I show photos from the cache.</value>
+  </data>
+  <data name="NotifyVersionUnknown" xml:space="preserve">
+    <value>an unknown version</value>
+  </data>
+  <data name="NotifyCertificateTitle" xml:space="preserve">
+    <value>Server certificate problem</value>
+  </data>
+  <data name="NotifyCertificateBody" xml:space="preserve">
+    <value>The Immich server certificate is not trusted or differs from the one you accepted. For your safety I don't connect until you check it in the settings.</value>
+  </data>
+  <data name="NotifyPausedTitle" xml:space="preserve">
+    <value>Wallpaper changes paused</value>
+  </data>
+  <data name="NotifyPausedSlideshowBody" xml:space="preserve">
+    <value>A Windows slideshow was turned on as the desktop background. I won't change the wallpaper until you go back to Immich photos.</value>
+  </data>
+  <data name="NotifyPausedSpotlightBody" xml:space="preserve">
+    <value>Windows Spotlight was turned on as the desktop background. I won't change the wallpaper until you go back to Immich photos.</value>
+  </data>
+  <data name="NotifyButtonResume" xml:space="preserve">
+    <value>Back to Immich photos</value>
+  </data>
+  <data name="NotifyLockedTitle" xml:space="preserve">
+    <value>The wallpaper is locked</value>
+  </data>
+  <data name="NotifyLockedBody" xml:space="preserve">
+    <value>A policy on this computer (for example set by your organization) does not allow changing the wallpaper, so I don't change it.</value>
+  </data>
+  <data name="NotifyNotAppliedTitle" xml:space="preserve">
+    <value>Windows did not change the wallpaper</value>
+  </data>
+  <data name="NotifyNotAppliedBody" xml:space="preserve">
+    <value>Windows accepted the new wallpaper but kept the old one. I will try again later.</value>
+  </data>
+  <data name="NotifyNotActivatedHint" xml:space="preserve">
+    <value>This copy of Windows is not activated, and then changing the background is often blocked.</value>
+  </data>
+  <data name="NotifyUpdateTitle" xml:space="preserve">
+    <value>A new version is available</value>
+  </data>
+  <data name="NotifyUpdateBody" xml:space="preserve">
+    <value>ImmichWindowsWallpaper {0} is available (you have {1}).</value>
+  </data>
+  <data name="NotifyButtonInstall" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="NotifyButtonDownload" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="NotifyClickForDetails" xml:space="preserve">
+    <value>Click for details.</value>
+  </data>
+  <data name="NotifyUpdateFailed" xml:space="preserve">
+    <value>The update could not be installed ({0}). I'm opening the release page so you can install it yourself.</value>
+  </data>
+  <data name="NotifyUpdateDownloading" xml:space="preserve">
+    <value>Downloading version {0}…</value>
+  </data>
+  <data name="TrayResumeFromConflict" xml:space="preserve">
+    <value>Back to Immich photos</value>
+  </data>
+  <data name="TrayInstallUpdate" xml:space="preserve">
+    <value>Install version {0}</value>
+  </data>
+  <data name="TrayDownloadUpdate" xml:space="preserve">
+    <value>Download version {0}</value>
+  </data>
+  <data name="TooltipPausedByWindows" xml:space="preserve">
+    <value>Paused: Windows background changed</value>
+  </data>
+  <data name="TooltipWallpaperLocked" xml:space="preserve">
+    <value>Wallpaper locked by a policy</value>
+  </data>
+  <data name="TooltipKeyRejected" xml:space="preserve">
+    <value>API key rejected – sign in again</value>
+  </data>
+  <data name="TooltipOfflineSince" xml:space="preserve">
+    <value>Offline since {0} – photos from the cache</value>
+  </data>
+  <data name="AdvancedNotifications" xml:space="preserve">
+    <value>Notifications and updates</value>
+  </data>
+  <data name="AdvancedNotifyOffline" xml:space="preserve">
+    <value>Notify me when the server has not answered for</value>
+  </data>
+  <data name="AdvancedNotifyOfflineDays" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="AdvancedCheckUpdates" xml:space="preserve">
+    <value>Check for new versions once a day (GitHub)</value>
+  </data>
 </root>

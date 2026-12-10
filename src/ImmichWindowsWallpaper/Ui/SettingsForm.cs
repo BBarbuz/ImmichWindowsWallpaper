@@ -52,6 +52,9 @@ internal sealed class SettingsForm : Form
     private readonly NumericUpDown _cachePhotos = new() { Minimum = AppSettings.MinCacheMaxPhotos, Maximum = 10_000, Increment = 50, Width = 100, AccessibleName = Strings.AdvancedCachePhotos };
     private readonly NumericUpDown _cacheMegabytes = new() { Minimum = AppSettings.MinCacheMaxBytes / MegaByte, Maximum = 50_000, Increment = 100, Width = 100, AccessibleName = Strings.AdvancedCacheSize };
     private readonly CheckBox _skipMetered = new() { Text = Strings.ConnectSkipMetered, AutoSize = true };
+    private readonly CheckBox _notifyOffline = new() { Text = Strings.AdvancedNotifyOffline, AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+    private readonly NumericUpDown _notifyOfflineDays = new() { Minimum = 1, Maximum = AppSettings.MaxOfflineNotifyDays, Width = 60, AccessibleName = Strings.AdvancedNotifyOfflineDays };
+    private readonly CheckBox _checkUpdates = new() { Text = Strings.AdvancedCheckUpdates, AutoSize = true };
     private readonly CheckBox _autostart = new() { Text = Strings.AdvancedAutostart, AutoSize = true };
     private readonly ComboBox _language = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, AccessibleName = Strings.AdvancedLanguage };
     private readonly Button _restart = new() { Text = Strings.AdvancedRestartNow, AutoSize = true, Visible = false };
@@ -246,6 +249,9 @@ internal sealed class SettingsForm : Form
         page.Controls.Add(UiKit.Hint(Strings.AdvancedCacheHint, ContentWidth));
         page.Controls.Add(_skipMetered);
         page.Controls.Add(_autostart);
+        page.Controls.Add(UiKit.Caption(Strings.AdvancedNotifications));
+        page.Controls.Add(Row(_notifyOffline, _notifyOfflineDays, new Label { Text = Strings.AdvancedNotifyOfflineDays, AutoSize = true, Margin = new Padding(3, 6, 3, 3) }));
+        page.Controls.Add(_checkUpdates);
         page.Controls.Add(UiKit.Caption(Strings.AdvancedLanguage));
         page.Controls.Add(Row(_language, _restart));
         page.Controls.Add(UiKit.Caption(Strings.AdvancedTroubleshooting));
@@ -290,6 +296,13 @@ internal sealed class SettingsForm : Form
         };
         _skipMetered.CheckedChanged += (_, _) => Save(s => s with { SkipDownloadsOnMeteredConnection = _skipMetered.Checked });
         _autostart.CheckedChanged += (_, _) => SetAutostart();
+        _notifyOffline.CheckedChanged += (_, _) =>
+        {
+            _notifyOfflineDays.Enabled = _notifyOffline.Checked;
+            SaveOfflineNotify();
+        };
+        _notifyOfflineDays.ValueChanged += (_, _) => SaveOfflineNotify();
+        _checkUpdates.CheckedChanged += (_, _) => Save(s => s with { CheckForUpdates = _checkUpdates.Checked });
         _language.SelectedIndexChanged += (_, _) =>
         {
             var language = Choices.Selected(_language, UiLanguage.System);
@@ -337,6 +350,12 @@ internal sealed class SettingsForm : Form
             _cacheMegabytes.Value = Math.Clamp(s.CacheMaxBytes / MegaByte, (long)_cacheMegabytes.Minimum, (long)_cacheMegabytes.Maximum);
             _skipMetered.Checked = s.SkipDownloadsOnMeteredConnection;
             _autostart.Checked = ReadAutostart();
+            _notifyOffline.Checked = s.OfflineNotifyDays > 0;
+            _notifyOfflineDays.Value = s.OfflineNotifyDays > 0
+                ? Math.Clamp(s.OfflineNotifyDays, (int)_notifyOfflineDays.Minimum, (int)_notifyOfflineDays.Maximum)
+                : AppSettings.DefaultOfflineNotifyDays;
+            _notifyOfflineDays.Enabled = _notifyOffline.Checked;
+            _checkUpdates.Checked = s.CheckForUpdates;
             Choices.Fill(_language, Choices.Languages(), s.Language);
             _restart.Visible = s.Language != _startupLanguage;
         }
@@ -391,6 +410,9 @@ internal sealed class SettingsForm : Form
             _numbersSave.Start();
         }
     }
+
+    /// <summary>OFF-2: 0 dni = powiadomienie o braku połączenia wyłączone.</summary>
+    private void SaveOfflineNotify() => Save(s => s with { OfflineNotifyDays = _notifyOffline.Checked ? (int)_notifyOfflineDays.Value : 0 });
 
     private void SaveNumbers() => Save(s => s with
     {

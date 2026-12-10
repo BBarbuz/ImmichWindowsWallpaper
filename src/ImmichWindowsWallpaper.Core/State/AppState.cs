@@ -46,6 +46,12 @@ public sealed class AppState
     /// </summary>
     public bool ConflictPaused { get; set; }
 
+    /// <summary>
+    /// WP-9: rodzaj tła odczytany zaraz po ostatniej zmianie tapety przez aplikację. Konfliktem jest dopiero późniejsza
+    /// zmiana na pokaz slajdów albo Spotlight, więc nieodświeżony przez Windows wpis nie wstrzymuje rotacji.
+    /// </summary>
+    public DesktopBackgroundMode? BackgroundModeAfterChange { get; set; }
+
     /// <summary>WP-10: tapeta sprzed pierwszego uruchomienia.</summary>
     public OriginalWallpaper? OriginalWallpaper { get; set; }
 

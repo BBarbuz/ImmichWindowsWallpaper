@@ -148,6 +148,38 @@ public sealed class WallpaperConflictTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task WP9_StaleSlideshowValueAfterOurOwnChange_IsNotAConflict()
+    {
+        // Windows nie odświeżył rodzaju tła po zmianie tapety przez aplikację: wciąż „pokaz slajdów”.
+        _env.Mode = DesktopBackgroundMode.Slideshow;
+        await _h.SeedCacheAsync(5);
+        await _h.StartAsync();
+
+        await _h.AdvanceAsync(Interval);
+        await _h.AdvanceAsync(Interval);
+
+        Assert.Equal(3, _h.Changes);
+        Assert.False(_h.Engine!.Status.ConflictPaused);
+    }
+
+    [Fact]
+    public async Task WP9_StateFromBeforeThisVersion_DoesNotPauseOnTheFirstCheck()
+    {
+        await _h.SeedCacheAsync(5);
+        _h.Environment = null;
+        await _h.StartAsync();
+        await _h.StopAsync();
+
+        _h.Environment = _env;
+        _env.Mode = DesktopBackgroundMode.Spotlight;
+        await _h.StartAsync();
+        await _h.AdvanceAsync(Interval);
+
+        Assert.Equal(2, _h.Changes);
+        Assert.False(_h.Engine!.Status.ConflictPaused);
+    }
+
+    [Fact]
     public async Task WP9_SettingsUnreadable_DoNotBlockTheWallpaper()
     {
         await _h.SeedCacheAsync(5);

@@ -6,11 +6,16 @@ namespace ImmichWindowsWallpaper.Platform;
 
 /// <summary>
 /// Druga uruchomiona kopia prosi pierwszą (przez kanał nazwany dostępny tylko dla tego samego użytkownika)
-/// o pokazanie okna ustawień i kończy działanie.
+/// o pokazanie okna ustawień albo przekazuje jej adres z przycisku powiadomienia (OFF-4) i kończy działanie.
 /// </summary>
 internal sealed class InstanceChannel : IDisposable
 {
     public const string ShowSettingsCommand = "show-settings";
+
+    /// <summary>Przedrostek polecenia z adresem <c>immich-wallpaper:</c> (przycisk powiadomienia).</summary>
+    public const string LinkCommandPrefix = "link ";
+
+    private const int MaxCommandBytes = 4096;
 
     // Nazwa zawiera identyfikator sesji: każda sesja Windows ma własną kopię aplikacji.
     private static readonly string PipeName = $"ImmichWindowsWallpaper-{CurrentSessionId()}-3F1B6C2E";
@@ -73,10 +78,16 @@ internal sealed class InstanceChannel : IDisposable
                 await using (server.ConfigureAwait(false))
                 {
                     await server.WaitForConnectionAsync(token).ConfigureAwait(false);
-                    var buffer = new byte[64];
-                    var read = await server.ReadAsync(buffer, token).ConfigureAwait(false);
-                    var command = Encoding.UTF8.GetString(buffer, 0, read).Trim();
-                    if (command == ShowSettingsCommand)
+                    var buffer = new byte[MaxCommandBytes];
+                    var total = 0;
+                    int read;
+                    while (total < buffer.Length && (read = await server.ReadAsync(buffer.AsMemory(total), token).ConfigureAwait(false)) > 0)
+                    {
+                        total += read;
+                    }
+
+                    var command = Encoding.UTF8.GetString(buffer, 0, total).Trim();
+                    if (command == ShowSettingsCommand || command.StartsWith(LinkCommandPrefix, StringComparison.Ordinal))
                     {
                         onCommand(command);
                     }

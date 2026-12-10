@@ -117,41 +117,54 @@ public sealed class UpdateService : IDisposable
         try
         {
             var now = _time.GetUtcNow();
-            var state = State;
-            if (!IsDue(state, now))
+            if (!IsDue(State, now))
             {
                 return _available;
             }
 
-            state.LastAttemptUtc = now;
-            UpdateInfo? latest;
             try
             {
-                latest = await _releases.GetLatestAsync(_architecture, cancellationToken).ConfigureAwait(false);
+                return await FetchLockedAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or IOException)
             {
                 // Bez sieci albo GitHub nie odpowiada: spróbujemy później, bez żadnego komunikatu.
                 _log.Debug($"Update check failed: {ex.Message}");
-                Save(state);
                 return _available;
             }
-
-            state.LastCheckUtc = now;
-            state.LatestVersion = latest?.Version.ToString();
-            state.LatestReleasePage = latest?.ReleasePage.ToString();
-            Save(state);
-
-            _available = latest is not null && latest.Version > _current ? latest : null;
-            _log.Info(_available is null
-                ? $"Update check: {_current} is up to date."
-                : $"Update check: version {_available.Version} is available (current {_current}).");
-            return _available;
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    private async Task<UpdateInfo?> FetchLockedAsync(CancellationToken cancellationToken)
+    {
+        var state = State;
+        var now = _time.GetUtcNow();
+        state.LastAttemptUtc = now;
+        UpdateInfo? latest;
+        try
+        {
+            latest = await _releases.GetLatestAsync(_architecture, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            Save(state);
+            throw;
+        }
+
+        state.LastCheckUtc = now;
+        state.LatestVersion = latest?.Version.ToString();
+        state.LatestReleasePage = latest?.ReleasePage.ToString();
+        Save(state);
+
+        _available = latest is not null && latest.Version > _current ? latest : null;
+        _log.Info(_available is null
+            ? $"Update check: {_current} is up to date."
+            : $"Update check: version {_available.Version} is available (current {_current}).");
+        return _available;
     }
 
     /// <summary>
@@ -160,25 +173,27 @@ public sealed class UpdateService : IDisposable
     /// </summary>
     public async Task<string> DownloadInstallerAsync(CancellationToken cancellationToken)
     {
-        var info = _available ?? throw new UpdateException("No newer version is known; check for updates first.");
-        if (info.Installer is not { } installer)
-        {
-            throw new UpdateException($"Release {info.Version} has no installer for {_architecture}.");
-        }
-
-        if (info.Checksums is not { } checksums)
-        {
-            throw new UpdateException($"Release {info.Version} has no {GitHubReleases.ChecksumsFileName}.");
-        }
-
-        if (installer.Size <= 0 || installer.Size > MaxInstallerBytes)
-        {
-            throw new UpdateException($"The installer size ({installer.Size} bytes) is not plausible.");
-        }
-
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Po restarcie wersja jest znana z updates.json, ale szczegóły wydania (pliki) trzeba pobrać na nowo.
+            var info = _available ?? await FetchLockedAsync(cancellationToken).ConfigureAwait(false)
+                ?? throw new UpdateException("No newer version is available.");
+            if (info.Installer is not { } installer)
+            {
+                throw new UpdateException($"Release {info.Version} has no installer for {_architecture}.");
+            }
+
+            if (info.Checksums is not { } checksums)
+            {
+                throw new UpdateException($"Release {info.Version} has no {GitHubReleases.ChecksumsFileName}.");
+            }
+
+            if (installer.Size <= 0 || installer.Size > MaxInstallerBytes)
+            {
+                throw new UpdateException($"The installer size ({installer.Size} bytes) is not plausible.");
+            }
+
             using var sums = new MemoryStream();
             await _releases.DownloadAsync(checksums.Url, sums, MaxChecksumsBytes, cancellationToken).ConfigureAwait(false);
             var expected = FindChecksum(System.Text.Encoding.UTF8.GetString(sums.ToArray()), installer.Name)

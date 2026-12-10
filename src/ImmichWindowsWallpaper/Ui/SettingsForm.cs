@@ -78,8 +78,8 @@ internal sealed class SettingsForm : Form
         MinimizeBox = true;
         MaximizeBox = false;
         ShowInTaskbar = true;
-        ClientSize = new Size(ContentWidth + 220, 540);
-        MinimumSize = new Size(700, 480);
+        ClientSize = new Size(ContentWidth + 220, 500);
+        MinimumSize = new Size(700, 460);
         KeyPreview = true;
 
         _tabs.TabPages.Add(Tab(Strings.SettingsTabConnection, BuildConnectionTab()));

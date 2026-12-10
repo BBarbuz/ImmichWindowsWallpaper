@@ -64,6 +64,16 @@ jobs:
           path: TestResults
           retention-days: 7
 
+      - name: Window layout report
+        # Problemy z układem okien i okna, których nie dało się ocenić (za mały ekran maszyny CI).
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          Get-ChildItem screenshots -Filter 'layout-*.txt' -ErrorAction SilentlyContinue | ForEach-Object {
+            "== $($_.Name)"
+            Get-Content $_.FullName
+          }
+
       - name: Upload window screenshots
         # M4: zrzuty okien (jasny/ciemny, 100%/200%, PL/EN) do przejrzenia układu.
         if: ${{ !cancelled() }}

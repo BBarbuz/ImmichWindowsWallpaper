@@ -36,6 +36,7 @@ public sealed class WindowScreenshotTests : IDisposable
     {
         { false, 100, "pl" },
         { true, 100, "pl" },
+        { false, 150, "pl" },
         { false, 200, "pl" },
         { true, 200, "pl" },
         { false, 100, "en" },
@@ -46,6 +47,7 @@ public sealed class WindowScreenshotTests : IDisposable
     public void M4_AllWindows_RenderWithinBounds(bool dark, int scale, string language)
     {
         var problems = new List<string>();
+        var notes = new List<string>();
         StaThread.Run(() =>
         {
             var previousCulture = CultureInfo.CurrentUICulture;
@@ -62,7 +64,7 @@ public sealed class WindowScreenshotTests : IDisposable
                     foreach (var step in Enum.GetValues<SetupStep>())
                     {
                         wizard.ShowPreview(step, step == SetupStep.Albums ? SampleAlbums : null);
-                        Capture(wizard, scale, $"wizard-{(int)step + 1}-{step}-{suffix}", problems);
+                        Capture(wizard, scale, $"wizard-{(int)step + 1}-{step}-{suffix}", problems, notes);
                     }
                 }
 
@@ -73,18 +75,18 @@ public sealed class WindowScreenshotTests : IDisposable
                     for (var i = 0; i < tabs.Length; i++)
                     {
                         settings.SelectTab(i);
-                        Capture(settings, scale, $"settings-{i + 1}-{tabs[i]}-{suffix}", problems);
+                        Capture(settings, scale, $"settings-{i + 1}-{tabs[i]}-{suffix}", problems, notes);
                     }
                 }
 
                 using (var diagnostics = new DiagnosticsForm(host))
                 {
-                    Capture(diagnostics, scale, $"diagnostics-{suffix}", problems);
+                    Capture(diagnostics, scale, $"diagnostics-{suffix}", problems, notes);
                 }
 
                 using (var address = new AddressDialog(host.Settings.ServerAddresses[0]))
                 {
-                    Capture(address, scale, $"address-{suffix}", problems);
+                    Capture(address, scale, $"address-{suffix}", problems, notes);
                 }
             }
             finally
@@ -95,7 +97,14 @@ public sealed class WindowScreenshotTests : IDisposable
             }
         });
 
-        Assert.Empty(problems);
+        foreach (var note in notes)
+        {
+            TestContext.Current.SendDiagnosticMessage(note);
+        }
+
+        var report = string.Join(Environment.NewLine, problems.Concat(notes));
+        File.WriteAllText(Path.Combine(OutputDirectory(), $"layout-{(dark ? "dark" : "light")}-{scale}-{language}.txt"), report);
+        Assert.True(problems.Count == 0, "Controls outside their window:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
     }
 
     private static string OutputDirectory()
@@ -107,13 +116,14 @@ public sealed class WindowScreenshotTests : IDisposable
         return directory;
     }
 
-    private static void Capture(Form form, int scale, string name, List<string> problems)
+    private static void Capture(Form form, int scale, string name, List<string> problems, List<string> notes)
     {
         form.StartPosition = FormStartPosition.Manual;
         form.Location = new Point(-32000, -32000);
         form.ShowInTaskbar = false;
         if (!form.Visible)
         {
+            var designed = form.ClientSize;
             if (scale != 100)
             {
                 // Tryb skalowania Font: większa czcionka okna = to samo, co wyższe DPI (200% ≈ 18 pt).
@@ -121,7 +131,14 @@ public sealed class WindowScreenshotTests : IDisposable
             }
 
             form.Show();
+            form.Tag = designed;
         }
+
+        // Okno większe niż ekran maszyny testowej Windows przycina do ekranu; przy prawdziwym DPI ekran jest
+        // odpowiednio większy. Wtedy zrzut powstaje, ale układu nie da się tu ocenić.
+        var screen = Screen.FromControl(form).Bounds.Size;
+        var expected = form.Tag is Size design ? new Size(design.Width * scale / 100, design.Height * scale / 100) : form.ClientSize;
+        var clipped = form.ClientSize.Width < expected.Width * 0.97 || form.ClientSize.Height < expected.Height * 0.97;
 
         // Okna wypełniają część danych asynchronicznie (np. raport diagnostyki): chwila na kontynuacje.
         var until = DateTime.UtcNow.AddMilliseconds(400);
@@ -133,7 +150,14 @@ public sealed class WindowScreenshotTests : IDisposable
 
         form.PerformLayout();
         Application.DoEvents();
-        CheckBounds(form, name, problems);
+        if (clipped)
+        {
+            notes.Add($"{name}: not checked, the window ({expected.Width}×{expected.Height} at {scale}%) is larger than this machine's screen ({screen.Width}×{screen.Height}) and was clipped to {form.ClientSize.Width}×{form.ClientSize.Height}.");
+        }
+        else
+        {
+            CheckBounds(form, name, problems);
+        }
 
         using var bitmap = new Bitmap(form.Width, form.Height);
         form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));

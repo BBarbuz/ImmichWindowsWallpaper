@@ -112,13 +112,63 @@ internal static class Program
             }
         }
 
-        if (!InstanceChannel.Send(InstanceChannel.ExitCommand, TimeSpan.FromSeconds(5)))
+        var running = OtherAppProcesses();
+        try
         {
-            return false;
+            if (!InstanceChannel.Send(InstanceChannel.ExitCommand, TimeSpan.FromSeconds(5)))
+            {
+                return false;
+            }
+
+            var deadline = DateTime.UtcNow + ExitWait;
+            using (var instance = SingleInstance.Acquire(ExitWait))
+            {
+                if (!instance.IsFirst)
+                {
+                    return false;
+                }
+            }
+
+            // Blokada jest zwalniana tuż przed końcem procesu, a plik .exe jest zajęty do samego końca:
+            // deinstalator i instalator podmieniają go dopiero, gdy proces naprawdę się zakończy.
+            foreach (var process in running)
+            {
+                var left = deadline - DateTime.UtcNow;
+                if (left > TimeSpan.Zero && !process.HasExited)
+                {
+                    process.WaitForExit(left);
+                }
+            }
+
+            return running.All(p => p.HasExited);
+        }
+        finally
+        {
+            foreach (var process in running)
+            {
+                process.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Inne procesy tej aplikacji (ta sama nazwa pliku) w bieżącej sesji Windows.</summary>
+    private static List<System.Diagnostics.Process> OtherAppProcesses()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        var others = new List<System.Diagnostics.Process>();
+        foreach (var process in System.Diagnostics.Process.GetProcessesByName(current.ProcessName))
+        {
+            if (process.Id != current.Id && process.SessionId == current.SessionId)
+            {
+                others.Add(process);
+            }
+            else
+            {
+                process.Dispose();
+            }
         }
 
-        using var instance = SingleInstance.Acquire(ExitWait);
-        return instance.IsFirst;
+        return others;
     }
 
     private static int Uninstall()

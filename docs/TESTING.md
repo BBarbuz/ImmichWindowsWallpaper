@@ -6,8 +6,8 @@ Ten dokument opisuje, jakie testy ma projekt, jak je uruchomić i jak ręcznie s
 
 | Projekt | Co sprawdza | Gdzie działa |
 | --- | --- | --- |
-| `tests/ImmichWindowsWallpaper.Core.Tests` | Cała logika bez UI: harmonogram z udawanym zegarem, rotacja, bufor, ustawienia, logi, synchronizacja, klient Immich na udawanym serwerze (błędy, TOFU, stronicowanie, ponowienia), wybór adresu serwera według sieci (zmiana sieci na udawanym zegarze) | Windows i Linux |
-| `tests/ImmichWindowsWallpaper.Tests` | Adaptery Windows: szyfrowanie DPAPI, dekodowanie obrazów (GDI+), konwersja do JPEG (WIC), odczyt i zmiana tapety przez `IDesktopWallpaper`, odcisk sieci i koszt połączenia (Network List Manager, ARP), kompletność tekstów PL/EN | Tylko Windows |
+| `tests/ImmichWindowsWallpaper.Core.Tests` | Cała logika bez UI: harmonogram z udawanym zegarem, rotacja, bufor, ustawienia, logi, synchronizacja, klient Immich na udawanym serwerze (błędy, TOFU, stronicowanie, ponowienia), wybór adresu serwera według sieci (zmiana sieci na udawanym zegarze), tabela trybu offline i limit powiadomień (OFF-1/OFF-2), konflikty z pokazem slajdów i Spotlight (WP-9), sprawdzanie i pobieranie aktualizacji na udawanym GitHubie (UPD-1) | Windows i Linux |
+| `tests/ImmichWindowsWallpaper.Tests` | Adaptery Windows: szyfrowanie DPAPI, dekodowanie obrazów (GDI+), konwersja do JPEG (WIC), odczyt i zmiana tapety przez `IDesktopWallpaper`, odcisk sieci i koszt połączenia (Network List Manager, ARP), kompletność tekstów PL/EN, tryb tła Windows i zasady grupy, podpis Authenticode, XML i wyświetlenie natywnego powiadomienia, rejestracja adresu `immich-wallpaper:` | Tylko Windows |
 | `tests/ImmichWindowsWallpaper.IntegrationTests` | Klient aplikacji na prawdziwym serwerze Immich w Dockerze: logowanie i klucz API, uprawnienia, albumy własne i udostępnione, ulubione, filtrowanie, pobieranie, usuwanie z albumu, wybór działającego adresu spośród kilku | Linux z Dockerem (CI); bez serwera testy są pomijane |
 
 Nazwy testów zaczynają się od ID wymagania z `docs/REQUIREMENTS.md`, np. `WP2_SleepForThreeDays_ChangesExactlyOnceAfterWake`.
@@ -82,6 +82,18 @@ dotnet test --project tests/ImmichWindowsWallpaper.Tests
 Remove-Item Env:IWW_TEST_ALLOW_WALLPAPER_CHANGE
 ```
 
+### Test, który pokazuje powiadomienie
+
+`OFF4_Toast_IsAcceptedByWindows` pokazuje prawdziwe powiadomienie Windows (sprawdza własny interop WinRT), więc domyślnie jest pomijany. W CI włącza go `IWW_TEST_ALLOW_NOTIFICATIONS=1`. Lokalnie:
+
+```powershell
+$env:IWW_TEST_ALLOW_NOTIFICATIONS = "1"
+dotnet test --project tests/ImmichWindowsWallpaper.Tests -- --filter-method "*OFF4_*"
+Remove-Item Env:IWW_TEST_ALLOW_NOTIFICATIONS
+```
+
+Test rejestruje na chwilę identyfikator `BBarbuz.ImmichWindowsWallpaper.Tests` w `HKCU\Software\Classes\AppUserModelId` i potem go usuwa.
+
 ## CI (GitHub Actions)
 
 Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu i PR:
@@ -90,6 +102,30 @@ Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu i PR:
 - **Publish (win-x64 / win-arm64):** publikacja do jednego pliku `.exe` i test dymny (`--smoke-test`). Gotowe pliki są w artefaktach `ImmichWindowsWallpaper-win-x64` i `ImmichWindowsWallpaper-win-arm64` (7 dni).
 - **Core tests (Linux):** testy logiki na `ubuntu-latest`. Pilnuje, żeby `.Core` działał bez Windows.
 - **Integration (Immich v2.4.1 / v3.4.2):** testy integracyjne na prawdziwym Immich w Dockerze: najstarszej wersji z ostatnich ~12 miesięcy i najnowszej stabilnej. Przy błędzie w logu zadania są logi serwera.
+
+## Ręczne sprawdzenie M5 na Windows (offline, konflikty, aktualizacje)
+
+Scenariusze z tabeli trybu offline są przetestowane automatycznie z udawanym zegarem (`OfflineAlertTests`, `WallpaperConflictTests`, `UpdateTests`). Ręcznie sprawdzamy to, czego udawany zegar nie pokaże: wygląd powiadomień, ikony i działanie przycisków.
+
+Natywne powiadomienia Windows (z przyciskami) działają w wersji zainstalowanej, bo potrzebują skrótu w menu Start z identyfikatorem aplikacji (instalator z M6). Wersja przenośna (sam `.exe` z artefaktów CI) pokazuje te same treści jako dymek przy ikonie w zasobniku: bez przycisków, kliknięcie otwiera diagnostykę (OFF-3) albo stronę wydania.
+
+Długi brak połączenia bez czekania tygodnia: zamknij aplikację, w `%LOCALAPPDATA%\ImmichWindowsWallpaper\state.json` zmień `lastServerContactUtc` na datę sprzed 8 dni, odłącz sieć (albo wyłącz serwer) i uruchom aplikację.
+
+| Sprawdzenie | Oczekiwany wynik |
+| --- | --- |
+| Brak połączenia krócej niż 24 h | Żadnego powiadomienia; podpowiedź ikony „Offline – zdjęcia z bufora” |
+| Brak połączenia ≥ 24 h (data w `state.json` sprzed 2 dni) | Szara kropka na ikonie; podpowiedź „Offline od … – zdjęcia z bufora” |
+| Brak połączenia ≥ 7 dni | Jedno powiadomienie „Brak połączenia z Immich” z liczbą dni i zdjęć w buforze; ponowne uruchomienie aplikacji nie pokazuje go drugi raz; przycisk **Nie przypominaj** wycisza do następnego braku połączenia |
+| Ustawienia → Zaawansowane → próg 1–30 dni albo wyłączone | Powiadomienie po zadanej liczbie dni albo wcale |
+| Kliknięcie dymka lub powiadomienia | Otwiera się okno diagnostyki z wpisem „Server problem” i „Last server contact” |
+| Klucz API usunięty w Immich, potem 2 × **Odśwież teraz** | Jedno powiadomienie „Immich odrzuca klucz API”, przycisk **Zaloguj ponownie** otwiera kreator; tapeta dalej zmienia się z bufora |
+| Wybrany album usunięty w Immich | Powiadomienie „Album niedostępny”, przycisk **Wybierz album** otwiera Ustawienia → Albumy |
+| Windows: Personalizacja → Tło → **Pokaz slajdów** (albo **Windows Spotlight**) | Przy najbliższej zmianie aplikacja nie nadpisuje tła, pokazuje jedno powiadomienie; w menu i powiadomieniu **Wróć do zdjęć z Immich** przywraca zmienianie |
+| **Następne zdjęcie** w trakcie pokazu slajdów | Działa (polecenie użytkownika wygrywa) i kończy wstrzymanie |
+| Zasada grupy „Uniemożliwiaj zmianę tła pulpitu” (`gpedit.msc`) albo `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System` `Wallpaper` | Powiadomienie „Tapeta jest zablokowana”, aplikacja nie próbuje co chwilę |
+| Nieaktywowany Windows | Powiadomienie, że Windows nie przyjął tapety, z podpowiedzią o aktywacji |
+| Ustawienia → Zaawansowane → **Sprawdzaj raz dziennie, czy jest nowa wersja** włączone, starsza wersja aplikacji | Po kilku minutach od startu powiadomienie o nowej wersji i pozycja w menu; wersja zainstalowana: **Zainstaluj** pobiera instalator, sprawdza SHA-256 i uruchamia go po cichu; wersja przenośna: otwiera stronę wydania |
+| Sprawdzanie aktualizacji wyłączone | Żadnych połączeń z `api.github.com` (np. w Monitorze zasobów → Sieć) |
 
 ## Ręczne sprawdzenie M4 na Windows (od instalacji do tapety w 2 minuty)
 

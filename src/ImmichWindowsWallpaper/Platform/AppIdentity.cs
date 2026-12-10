@@ -46,33 +46,43 @@ internal static partial class AppIdentity
     /// </summary>
     public static void RegisterProtocol(IAppLog log)
     {
-        if (Environment.ProcessPath is not { } exe)
+        if (Environment.ProcessPath is { } exe)
         {
-            return;
+            using var classes = Registry.CurrentUser.CreateSubKey(@"Software\Classes", writable: true);
+            RegisterProtocol(classes, exe, log);
         }
+    }
 
+    /// <param name="classes">Klucz <c>Software\Classes</c> (w testach klucz tymczasowy).</param>
+    /// <returns>true, gdy wpis został zapisany (był inny albo go nie było).</returns>
+    internal static bool RegisterProtocol(RegistryKey classes, string exe, IAppLog log)
+    {
+        ArgumentNullException.ThrowIfNull(classes);
+        ArgumentNullException.ThrowIfNull(log);
         var command = $"\"{exe}\" \"%1\"";
-        var keyPath = $@"Software\Classes\{NotificationLinks.Scheme}";
+        var keyPath = NotificationLinks.Scheme;
         try
         {
-            using (var existing = Registry.CurrentUser.OpenSubKey(keyPath + @"\shell\open\command"))
+            using (var existing = classes.OpenSubKey(keyPath + @"\shell\open\command"))
             {
                 if (existing?.GetValue(null) as string == command)
                 {
-                    return;
+                    return false;
                 }
             }
 
-            using var key = Registry.CurrentUser.CreateSubKey(keyPath, writable: true);
+            using var key = classes.CreateSubKey(keyPath, writable: true);
             key.SetValue(null, $"URL:{AppInfo.ProductName}");
             key.SetValue("URL Protocol", string.Empty);
             using var open = key.CreateSubKey(@"shell\open\command", writable: true);
             open.SetValue(null, command);
             log.Info($"Registered the {NotificationLinks.Scheme}: link for notification buttons.");
+            return true;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
             log.Warn("Could not register the link for notification buttons.", ex);
+            return false;
         }
     }
 

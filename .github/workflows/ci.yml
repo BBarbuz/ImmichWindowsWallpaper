@@ -50,9 +50,11 @@ jobs:
           "Screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 
       - name: Test
-        # Testy .Core i testy adapterów Windows. Zmienna pozwala na test, który naprawdę zmienia tapetę (tylko w CI).
+        # Testy .Core i testy adapterów Windows. Zmienne pozwalają na testy, które naprawdę zmieniają tapetę
+        # i pokazują powiadomienie Windows (tylko w CI).
         env:
           IWW_TEST_ALLOW_WALLPAPER_CHANGE: "1"
+          IWW_TEST_ALLOW_NOTIFICATIONS: "1"
           IWW_SCREENSHOTS_DIR: ${{ github.workspace }}/screenshots
         run: dotnet test --solution ImmichWindowsWallpaper.slnx -c Release --no-build --report-xunit-trx --results-directory TestResults
 

@@ -1,0 +1,685 @@
+using ImmichWindowsWallpaper.Core.Cache;
+using ImmichWindowsWallpaper.Core.IO;
+using ImmichWindowsWallpaper.Core.Logging;
+using ImmichWindowsWallpaper.Core.Rotation;
+using ImmichWindowsWallpaper.Core.Scheduling;
+using ImmichWindowsWallpaper.Core.Settings;
+using ImmichWindowsWallpaper.Core.Sources;
+using ImmichWindowsWallpaper.Core.State;
+using ImmichWindowsWallpaper.Core.Wallpaper;
+
+namespace ImmichWindowsWallpaper.Core.Engine;
+
+/// <summary>
+/// Serce aplikacji: łączy harmonogram, rotację, bufor i źródło zdjęć.
+/// Tapeta zawsze pochodzi z bufora na dysku; źródło tylko go uzupełnia, więc brak sieci nie przerywa pokazu.
+/// Jedyny timer jest jednorazowy i ustawiany na najbliższy termin (najwyżej <see cref="MaxTimerDelay"/>),
+/// a po wybudzeniu, odblokowaniu i restarcie termin jest liczony od nowa z zapisanego stanu (WP-2).
+/// </summary>
+public sealed class WallpaperEngine : IAsyncDisposable
+{
+    /// <summary>ALB-3: synchronizacja co 6 godzin.</summary>
+    public static readonly TimeSpan SyncInterval = TimeSpan.FromHours(6);
+
+    /// <summary>Ponowna próba synchronizacji po błędzie (źródło niedostępne).</summary>
+    public static readonly TimeSpan SyncRetryInterval = TimeSpan.FromMinutes(30);
+
+    /// <summary>Zabezpieczenie na wypadek zgubionego zdarzenia wybudzenia: timer nigdy nie śpi dłużej.</summary>
+    public static readonly TimeSpan MaxTimerDelay = TimeSpan.FromHours(1);
+
+    /// <summary>Ponowna próba zmiany tapety, gdy poprzednia się nie udała.</summary>
+    public static readonly TimeSpan ChangeRetryInterval = TimeSpan.FromMinutes(5);
+
+    private const int MaxChangeAttempts = 3;
+
+    private readonly PhotoCache _cache;
+    private readonly JsonFileStore<AppState> _stateStore;
+    private readonly IWallpaperSetter _setter;
+    private readonly IPhotoSource? _source;
+    private readonly TimeProvider _time;
+    private readonly Random _random;
+    private readonly IAppLog _log;
+    private readonly string _originalBackupDirectory;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly CancellationTokenSource _shutdown = new();
+    private readonly Lock _backgroundGate = new();
+    private readonly List<Task> _background = [];
+    private readonly Lock _timerGate = new();
+    private AppSettings _settings;
+    private AppState _state = new();
+    private ITimer? _timer;
+    private int _syncRunning;
+    private volatile bool _started;
+
+    public WallpaperEngine(
+        AppSettings settings,
+        PhotoCache cache,
+        string stateFilePath,
+        string originalBackupDirectory,
+        IWallpaperSetter setter,
+        IPhotoSource? source,
+        TimeProvider time,
+        Random random,
+        IAppLog log)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings.Normalize();
+        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+        _setter = setter ?? throw new ArgumentNullException(nameof(setter));
+        _source = source;
+        _time = time ?? throw new ArgumentNullException(nameof(time));
+        _random = random ?? throw new ArgumentNullException(nameof(random));
+        _log = log ?? throw new ArgumentNullException(nameof(log));
+        _originalBackupDirectory = originalBackupDirectory;
+        _stateStore = new JsonFileStore<AppState>(
+            stateFilePath,
+            CoreJsonContext.Default.AppState,
+            static () => new AppState(),
+            AppState.CurrentSchemaVersion,
+            log);
+    }
+
+    /// <summary>Wywoływane z wątku tła; UI musi przełączyć się na swój wątek.</summary>
+    public event EventHandler<EngineStatus>? StatusChanged;
+
+    public EngineStatus Status
+    {
+        get
+        {
+            var pause = _state.Pause;
+            return new EngineStatus(
+                _cache.Count,
+                _state.CurrentPhotoId,
+                pause,
+                pause.IsActive(Now),
+                _state.LastSuccessfulSyncUtc,
+                _source is not null,
+                Volatile.Read(ref _syncRunning) == 1);
+        }
+    }
+
+    private DateTimeOffset Now => _time.GetUtcNow();
+
+    private CacheLimits Limits => new(_settings.CacheMaxPhotos, _settings.CacheMaxBytes);
+
+    /// <summary>
+    /// WP-3: start bez czekania na sieć. Wczytuje stan, zapamiętuje oryginalną tapetę (WP-10), zmienia tapetę z bufora,
+    /// jeśli minął termin albo włączono „Zmień przy uruchomieniu”, a synchronizację uruchamia w tle.
+    /// </summary>
+    public async Task StartAsync()
+    {
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            var loaded = _stateStore.Load();
+            _state = loaded.Value;
+            _state.Pause ??= PauseState.None;
+            _state.Rotation ??= new RotationState();
+            _log.Info($"Engine starting: {_cache.Count} photos in cache, state {loaded.Status}.");
+
+            CaptureOriginalLocked();
+            EvaluateLocked(ScheduleTrigger.Startup);
+            _started = true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (_source is not null)
+        {
+            RunInBackground(SyncAsync);
+        }
+
+        ArmTimer();
+        RaiseStatus();
+    }
+
+    /// <summary>WP-2, WP-7: zdarzenie systemowe (wybudzenie, odblokowanie, zmiana zegara) albo timer.</summary>
+    public async Task NotifyAsync(ScheduleTrigger trigger)
+    {
+        if (!_started)
+        {
+            return;
+        }
+
+        bool syncDue;
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            EvaluateLocked(trigger);
+            syncDue = _source is not null && Now >= NextSyncDueLocked();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (syncDue)
+        {
+            RunInBackground(SyncAsync);
+        }
+
+        ArmTimer();
+        RaiseStatus();
+    }
+
+    /// <summary>WP-11: „Następne zdjęcie” (także podwójne kliknięcie ikony). Działa również w czasie pauzy.</summary>
+    public async Task<bool> NextAsync()
+    {
+        bool changed;
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            changed = ChangeLocked("manual");
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ArmTimer();
+        RaiseStatus();
+        return changed;
+    }
+
+    /// <summary>WP-8: pauza na 1 h, do północy albo do odwołania. Stan przetrwa restart.</summary>
+    public Task PauseAsync(PauseRequest request)
+    {
+        var now = Now;
+        var pause = request switch
+        {
+            PauseRequest.OneHour => PauseState.For(now, TimeSpan.FromHours(1)),
+            PauseRequest.UntilTomorrow => PauseState.UntilTomorrow(now, _time.LocalTimeZone),
+            PauseRequest.Indefinitely => PauseState.Indefinite,
+            _ => throw new ArgumentOutOfRangeException(nameof(request), request, null),
+        };
+
+        return SetPauseAsync(pause);
+    }
+
+    /// <summary>WP-8: „Wznów”. Jeśli termin zmiany minął w czasie pauzy, tapeta zmienia się od razu (raz).</summary>
+    public Task ResumeAsync() => SetPauseAsync(PauseState.None);
+
+    /// <summary>WP-7: po podłączeniu lub odłączeniu monitora ustawia bieżące zdjęcie ponownie.</summary>
+    public async Task ReapplyAsync()
+    {
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            if (_state.CurrentPhotoId is { } id && _cache.TryGet(id, out var entry) && File.Exists(_cache.GetFilePath(entry)))
+            {
+                TrySetWallpaper(_cache.GetFilePath(entry), "reapply");
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>ALB-3: „Odśwież teraz”.</summary>
+    public void RequestSync()
+    {
+        if (_source is not null)
+        {
+            RunInBackground(SyncAsync);
+        }
+    }
+
+    /// <summary>Nowe ustawienia (okno ustawień, M4). Harmonogram jest przeliczany od razu.</summary>
+    public async Task UpdateSettingsAsync(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings.Normalize();
+        await NotifyAsync(ScheduleTrigger.SettingsChanged).ConfigureAwait(false);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shutdown.IsCancellationRequested)
+        {
+            return;
+        }
+
+        await _shutdown.CancelAsync().ConfigureAwait(false);
+        lock (_timerGate)
+        {
+            _timer?.Dispose();
+            _timer = null;
+        }
+
+        await WhenIdleAsync().ConfigureAwait(false);
+        _shutdown.Dispose();
+        _gate.Dispose();
+    }
+
+    /// <summary>Czeka na zakończenie pracy w tle (dla testów i zamykania aplikacji).</summary>
+    internal async Task WhenIdleAsync()
+    {
+        while (true)
+        {
+            Task[] pending;
+            lock (_backgroundGate)
+            {
+                _background.RemoveAll(t => t.IsCompleted);
+                pending = [.. _background];
+            }
+
+            if (pending.Length == 0)
+            {
+                return;
+            }
+
+            await Task.WhenAll(pending).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SetPauseAsync(PauseState pause)
+    {
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            _state.Pause = pause;
+            SaveStateLocked();
+            _log.Info(pause.Kind == PauseKind.None ? "Rotation resumed." : $"Rotation paused ({pause.Kind}, until {pause.UntilUtc:u}).");
+            EvaluateLocked(ScheduleTrigger.SettingsChanged);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ArmTimer();
+        RaiseStatus();
+    }
+
+    private void EvaluateLocked(ScheduleTrigger trigger)
+    {
+        var now = Now;
+        if (_state.LastChangeUtc is { } last && last > now)
+        {
+            _log.Warn($"Last change time {last:u} is in the future (clock moved back); treating it as now.");
+            _state.LastChangeUtc = Schedule.NormalizeLastChange(now, last);
+            SaveStateLocked();
+        }
+
+        if (_state.Pause.Kind != PauseKind.None && !_state.Pause.IsActive(now))
+        {
+            _log.Info("Pause expired.");
+            _state.Pause = PauseState.None;
+            SaveStateLocked();
+        }
+
+        var decision = Schedule.Evaluate(
+            now,
+            _state.LastChangeUtc,
+            _settings.Interval,
+            _state.Pause,
+            trigger,
+            _settings.ChangeOnStartup,
+            _settings.ChangeOnUnlock);
+
+        if (decision.ChangeNow)
+        {
+            ChangeLocked(trigger.ToString());
+        }
+    }
+
+    private bool ChangeLocked(string reason)
+    {
+        for (var attempt = 0; attempt < MaxChangeAttempts; attempt++)
+        {
+            var available = _cache.Snapshot()
+                .Where(e => !e.RemovedFromSource)
+                .Select(e => e.Id)
+                .ToHashSet(StringComparer.Ordinal);
+
+            var id = RotationPlanner.Next(_state.Rotation, available, _state.CurrentPhotoId, _random);
+            if (id is null)
+            {
+                _log.Info($"No photos in cache yet ({reason}); keeping the current wallpaper.");
+                SaveStateLocked();
+                return false;
+            }
+
+            if (!_cache.TryGet(id, out var entry))
+            {
+                continue;
+            }
+
+            var path = _cache.GetFilePath(entry);
+            if (!File.Exists(path))
+            {
+                _log.Warn($"Photo {id} is missing on disk; removing it from the cache.");
+                _cache.ForgetMissingFile(id);
+                continue;
+            }
+
+            if (!TrySetWallpaper(path, reason))
+            {
+                SaveStateLocked();
+                return false;
+            }
+
+            _state.CurrentPhotoId = id;
+            _state.LastChangeUtc = Now;
+            PurgeRemovedFromSourceLocked();
+            SaveStateLocked();
+            _log.Info($"Wallpaper changed ({reason}): {id}.");
+            return true;
+        }
+
+        SaveStateLocked();
+        return false;
+    }
+
+    private bool TrySetWallpaper(string path, string reason)
+    {
+        try
+        {
+            _setter.SetWallpaper(new WallpaperRequest(path, _settings.Fit, _settings.BackgroundRgb));
+            return true;
+        }
+#pragma warning disable CA1031 // Błąd systemu przy ustawianiu tapety nie może zatrzymać aplikacji.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _log.Error($"Setting the wallpaper failed ({reason}).", ex);
+            return false;
+        }
+    }
+
+    /// <summary>ALB-4: pliki zdjęć usuniętych ze źródła znikają, gdy przestają być tapetą.</summary>
+    private void PurgeRemovedFromSourceLocked()
+    {
+        var stale = _cache.Snapshot()
+            .Where(e => e.RemovedFromSource && e.Id != _state.CurrentPhotoId)
+            .Select(e => e.Id)
+            .ToList();
+
+        if (stale.Count > 0)
+        {
+            _cache.Remove(stale);
+            RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+        }
+    }
+
+    private void CaptureOriginalLocked()
+    {
+        // Tylko zanim aplikacja pierwszy raz zmieni tapetę; inaczej zapamiętalibyśmy własne zdjęcie.
+        if (_state.OriginalWallpaper is not null || _state.LastChangeUtc is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var original = _setter.CaptureCurrent(_originalBackupDirectory, Now);
+            if (original is not null)
+            {
+                _state.OriginalWallpaper = original;
+                SaveStateLocked();
+                _log.Info("Original wallpaper remembered.");
+            }
+        }
+#pragma warning disable CA1031 // Brak kopii oryginalnej tapety nie może zatrzymać startu.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _log.Warn("Could not remember the original wallpaper.", ex);
+        }
+    }
+
+    /// <summary>
+    /// ALB-3, CACHE-3, CACHE-5: synchronizacja różnicowa. Lista i pobieranie odbywają się bez blokady,
+    /// a zmiany bufora i stanu pod blokadą, żeby nie skasować zdjęcia, które właśnie zostaje tapetą.
+    /// Gdy źródło jest nieosiągalne, nic nie jest usuwane.
+    /// </summary>
+    private async Task SyncAsync()
+    {
+        if (_source is null || Interlocked.Exchange(ref _syncRunning, 1) == 1)
+        {
+            return;
+        }
+
+        var token = _shutdown.Token;
+        try
+        {
+            RaiseStatus();
+            await WithLockAsync(() =>
+            {
+                _state.LastSyncAttemptUtc = Now;
+                SaveStateLocked();
+            }).ConfigureAwait(false);
+
+            IReadOnlyList<PhotoSourceItem> items;
+            try
+            {
+                items = await _source.ListAsync(token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is PhotoSourceUnavailableException or IOException or UnauthorizedAccessException or HttpRequestException)
+            {
+                _log.Warn($"Photo source unavailable ({ex.Message}); showing photos from the cache.");
+                return;
+            }
+
+            SyncPlan plan = null!;
+            await WithLockAsync(() =>
+            {
+                var unshown = RotationPlanner.Unshown(_state.Rotation);
+                plan = SyncPlanner.Plan(items, _cache.Snapshot(), unshown, _state.CurrentPhotoId, Limits, _random);
+                _cache.Remove(plan.ToDelete);
+                _cache.MarkRemovedFromSource(plan.ToMarkRemoved);
+                RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+                SaveStateLocked();
+            }).ConfigureAwait(false);
+
+            if (plan.ToDelete.Count + plan.ToMarkRemoved.Count > 0)
+            {
+                _log.Info($"Removed from source: {plan.ToDelete.Count} deleted, {plan.ToMarkRemoved.Count} pending (current wallpaper).");
+            }
+
+            var added = 0;
+            foreach (var item in plan.ToAdd)
+            {
+                token.ThrowIfCancellationRequested();
+                CacheEntry? entry;
+                try
+                {
+                    entry = await _cache.AddAsync(item.Id, (stream, ct) => _source.CopyToAsync(item, stream, ct), item.SizeBytes, token)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or PhotoSourceUnavailableException)
+                {
+                    _log.Warn($"Download of {item.Id} failed: {ex.Message}");
+                    continue;
+                }
+
+                if (entry is null)
+                {
+                    continue;
+                }
+
+                added++;
+                if (added == 1)
+                {
+                    // Pierwsze uruchomienie: tapeta pojawia się, gdy tylko w buforze jest pierwsze zdjęcie.
+                    await WithLockAsync(() =>
+                    {
+                        if (_state.CurrentPhotoId is null && !_state.Pause.IsActive(Now))
+                        {
+                            ChangeLocked("first photo");
+                        }
+                    }).ConfigureAwait(false);
+                    RaiseStatus();
+                }
+            }
+
+            await WithLockAsync(() =>
+            {
+                var protectedIds = _state.CurrentPhotoId is { } current
+                    ? new HashSet<string>(StringComparer.Ordinal) { current }
+                    : new HashSet<string>(StringComparer.Ordinal);
+
+                var evict = EvictionPolicy.Select(
+                    _cache.Snapshot(),
+                    Limits,
+                    protectedIds,
+                    RotationPlanner.Shown(_state.Rotation),
+                    sourceReachable: true);
+
+                _cache.Remove(evict);
+                RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+                _state.LastSuccessfulSyncUtc = Now;
+                SaveStateLocked();
+                _log.Info($"Sync finished: {added} added, {evict.Count} evicted, {_cache.Count} photos in cache.");
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref _syncRunning, 0);
+            ArmTimer();
+            RaiseStatus();
+        }
+    }
+
+    private async Task WithLockAsync(Action action)
+    {
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private HashSet<string> AvailableIds() =>
+        _cache.Snapshot().Where(e => !e.RemovedFromSource).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+
+    private DateTimeOffset NextSyncDueLocked()
+    {
+        if (_state.LastSyncAttemptUtc is not { } attempt)
+        {
+            return Now;
+        }
+
+        var succeeded = _state.LastSuccessfulSyncUtc is { } success && success >= attempt;
+        return Schedule.NormalizeLastChange(Now, attempt) + (succeeded ? SyncInterval : SyncRetryInterval);
+    }
+
+    private void ArmTimer()
+    {
+        if (_shutdown.IsCancellationRequested || !_started)
+        {
+            return;
+        }
+
+        var now = Now;
+        DateTimeOffset? next = null;
+
+        var pause = _state.Pause;
+        if (pause.IsActive(now))
+        {
+            next = pause.Kind == PauseKind.Until ? pause.UntilUtc : null;
+        }
+        else
+        {
+            var due = _state.LastChangeUtc is { } last
+                ? Schedule.NormalizeLastChange(now, last) + _settings.Interval
+                : now + _settings.Interval;
+            next = due > now ? due : now + ChangeRetryInterval;
+        }
+
+        if (_source is not null)
+        {
+            var syncDue = NextSyncDueLocked();
+            next = next is null || syncDue < next ? syncDue : next;
+        }
+
+        var delay = next is { } n ? n - now : MaxTimerDelay;
+        delay = delay < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : delay > MaxTimerDelay ? MaxTimerDelay : delay;
+
+        lock (_timerGate)
+        {
+            if (_shutdown.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (_timer is null)
+            {
+                _timer = _time.CreateTimer(static s => ((WallpaperEngine)s!).OnTimer(), this, delay, Timeout.InfiniteTimeSpan);
+            }
+            else
+            {
+                _timer.Change(delay, Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    private void OnTimer() => RunInBackground(() => NotifyAsync(ScheduleTrigger.Timer));
+
+    private void RunInBackground(Func<Task> work)
+    {
+        if (_shutdown.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var task = Task.Run(async () =>
+        {
+            try
+            {
+                await work().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+            {
+            }
+            catch (ObjectDisposedException) when (_shutdown.IsCancellationRequested)
+            {
+            }
+#pragma warning disable CA1031 // Błąd w tle jest logowany, a aplikacja działa dalej (NFR „Odporność”).
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                _log.Error("Background operation failed.", ex);
+            }
+        });
+
+        lock (_backgroundGate)
+        {
+            _background.RemoveAll(t => t.IsCompleted);
+            _background.Add(task);
+        }
+    }
+
+    private void SaveStateLocked()
+    {
+        try
+        {
+            _stateStore.Save(_state);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Error("Could not save application state.", ex);
+        }
+    }
+
+    private void RaiseStatus()
+    {
+        try
+        {
+            StatusChanged?.Invoke(this, Status);
+        }
+#pragma warning disable CA1031 // Błąd w obsłudze UI nie może przerwać pracy silnika.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _log.Warn("Status handler failed.", ex);
+        }
+    }
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TrayNextPhoto" xml:space="preserve">
+    <value>Następne zdjęcie</value>
+  </data>
+  <data name="TrayPause" xml:space="preserve">
+    <value>Wstrzymaj</value>
+  </data>
+  <data name="TrayPauseOneHour" xml:space="preserve">
+    <value>Na 1 godzinę</value>
+  </data>
+  <data name="TrayPauseUntilTomorrow" xml:space="preserve">
+    <value>Do jutra</value>
+  </data>
+  <data name="TrayPauseIndefinitely" xml:space="preserve">
+    <value>Do odwołania</value>
+  </data>
+  <data name="TrayResume" xml:space="preserve">
+    <value>Wznów</value>
+  </data>
+  <data name="TrayRefreshNow" xml:space="preserve">
+    <value>Odśwież teraz</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="TooltipPhotosInCache" xml:space="preserve">
+    <value>Zdjęcia w buforze: {0}</value>
+  </data>
+  <data name="TooltipNoPhotos" xml:space="preserve">
+    <value>Brak zdjęć w buforze</value>
+  </data>
+  <data name="TooltipSyncing" xml:space="preserve">
+    <value>Pobieranie zdjęć…</value>
+  </data>
+  <data name="TooltipPausedUntil" xml:space="preserve">
+    <value>Wstrzymano do {0}</value>
+  </data>
+  <data name="TooltipPausedIndefinitely" xml:space="preserve">
+    <value>Wstrzymano</value>
+  </data>
+  <data name="SettingsResetTitle" xml:space="preserve">
+    <value>Przywrócono ustawienia domyślne</value>
+  </data>
+  <data name="SettingsResetMessage" xml:space="preserve">
+    <value>Plik ustawień był uszkodzony. Używam ustawień domyślnych, a stary plik zapisałem jako {0}.</value>
+  </data>
+  <data name="StartupErrorMessage" xml:space="preserve">
+    <value>Nie udało się uruchomić ImmichWindowsWallpaper: {0}
+
+Sprawdź, czy można zapisywać w folderze %LOCALAPPDATA%\ImmichWindowsWallpaper, i uruchom aplikację ponownie.</value>
+  </data>
+</root>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TrayNextPhoto" xml:space="preserve">
+    <value>Next photo</value>
+  </data>
+  <data name="TrayPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="TrayPauseOneHour" xml:space="preserve">
+    <value>For 1 hour</value>
+  </data>
+  <data name="TrayPauseUntilTomorrow" xml:space="preserve">
+    <value>Until tomorrow</value>
+  </data>
+  <data name="TrayPauseIndefinitely" xml:space="preserve">
+    <value>Until I resume</value>
+  </data>
+  <data name="TrayResume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="TrayRefreshNow" xml:space="preserve">
+    <value>Refresh now</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="TooltipPhotosInCache" xml:space="preserve">
+    <value>Photos in cache: {0}</value>
+  </data>
+  <data name="TooltipNoPhotos" xml:space="preserve">
+    <value>No photos yet</value>
+  </data>
+  <data name="TooltipSyncing" xml:space="preserve">
+    <value>Downloading photos…</value>
+  </data>
+  <data name="TooltipPausedUntil" xml:space="preserve">
+    <value>Paused until {0}</value>
+  </data>
+  <data name="TooltipPausedIndefinitely" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="SettingsResetTitle" xml:space="preserve">
+    <value>Settings were reset</value>
+  </data>
+  <data name="SettingsResetMessage" xml:space="preserve">
+    <value>The settings file was damaged. Default settings are in use; the old file was saved as {0}.</value>
+  </data>
+  <data name="StartupErrorMessage" xml:space="preserve">
+    <value>ImmichWindowsWallpaper could not start: {0}
+
+Check that the folder %LOCALAPPDATA%\ImmichWindowsWallpaper can be written to, then start the app again.</value>
+  </data>
+</root>

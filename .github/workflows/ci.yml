@@ -41,6 +41,9 @@ jobs:
         run: dotnet build ImmichWindowsWallpaper.slnx -c Release --no-restore
 
       - name: Test
+        # Testy .Core i testy adapterów Windows. Zmienna pozwala na test, który naprawdę zmienia tapetę (tylko w CI).
+        env:
+          IWW_TEST_ALLOW_WALLPAPER_CHANGE: "1"
         run: dotnet test --solution ImmichWindowsWallpaper.slnx -c Release --no-build --report-xunit-trx --results-directory TestResults
 
       - name: Upload test results

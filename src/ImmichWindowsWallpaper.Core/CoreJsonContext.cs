@@ -1,0 +1,19 @@
+using System.Text.Json.Serialization;
+using ImmichWindowsWallpaper.Core.Cache;
+using ImmichWindowsWallpaper.Core.Settings;
+using ImmichWindowsWallpaper.Core.State;
+
+namespace ImmichWindowsWallpaper.Core;
+
+/// <summary>Serializacja JSON generowana w czasie kompilacji (szybki start, bez refleksji).</summary>
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+    AllowTrailingCommas = true,
+    ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip)]
+[JsonSerializable(typeof(AppSettings))]
+[JsonSerializable(typeof(AppState))]
+[JsonSerializable(typeof(CacheIndex))]
+internal sealed partial class CoreJsonContext : JsonSerializerContext;

@@ -2,6 +2,7 @@ using ImmichWindowsWallpaper.Core.Cache;
 using ImmichWindowsWallpaper.Core.Engine;
 using ImmichWindowsWallpaper.Core.Settings;
 using ImmichWindowsWallpaper.Core.Sources;
+using ImmichWindowsWallpaper.Core.Wallpaper;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ImmichWindowsWallpaper.Core.Tests.Support;
@@ -33,6 +34,10 @@ public sealed class EngineHarness : IAsyncDisposable
     public IPhotoSource? Source { get; set; }
 
     public IDownloadConditions? DownloadConditions { get; set; }
+
+    public IWallpaperEnvironment? Environment { get; set; }
+
+    public string AlertsFile => _dir.Combine("alerts.json");
 
     public WallpaperEngine? Engine { get; private set; }
 
@@ -76,7 +81,8 @@ public sealed class EngineHarness : IAsyncDisposable
             Time,
             new Random(Interlocked.Increment(ref _seed)),
             Log,
-            DownloadConditions);
+            DownloadConditions,
+            Environment);
 
         await Engine.StartAsync();
         await Engine.WhenIdleAsync();

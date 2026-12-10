@@ -5,8 +5,10 @@ using ImmichWindowsWallpaper.Core.Immich;
 using ImmichWindowsWallpaper.Core.Logging;
 using ImmichWindowsWallpaper.Core.Network;
 using ImmichWindowsWallpaper.Core.Settings;
+using ImmichWindowsWallpaper.Core.Sources;
 using ImmichWindowsWallpaper.Core.State;
 using ImmichWindowsWallpaper.Core.Tests.Support;
+using ImmichWindowsWallpaper.Core.Wallpaper;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ImmichWindowsWallpaper.Core.Tests;
@@ -44,6 +46,44 @@ public sealed class DiagnosticsTests : IDisposable
         Assert.Contains("Photos in cache: 42", report, StringComparison.Ordinal);
         Assert.Contains("API key saved: yes", report, StringComparison.Ordinal);
         Assert.DoesNotContain("ENCRYPTED", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OFF3_Report_ShowsServerProblem_UnavailableAlbums_ConflictAndUpdate()
+    {
+        var engine = new EngineStatus(42, "photo", PauseState.None, false, Now.AddHours(-1), true, false)
+        {
+            LastServerContactUtc = Now.AddDays(-3),
+            Health = new SourceHealth(SourceProblem.AuthRejected, null, 2, ["album-x"], Now.AddDays(-2)),
+            Conflict = WallpaperConflict.Slideshow,
+            ConflictPaused = true,
+        };
+        var info = Info(new AppSettings { OfflineNotifyDays = 5 }, new ConnectionStatus(ConnectionState.Connected, null, null)) with
+        {
+            Engine = engine,
+            AvailableUpdate = "1.4.0",
+            WindowsActivated = false,
+        };
+
+        var report = DiagnosticsReport.Build(info);
+
+        Assert.Contains("Last server contact: 2026-12-07 12:00:00 UTC", report, StringComparison.Ordinal);
+        Assert.Contains("Server problem: AuthRejected since 2026-12-08 12:00:00 UTC, rejected key count: 2", report, StringComparison.Ordinal);
+        Assert.Contains("Unavailable albums: album-x", report, StringComparison.Ordinal);
+        Assert.Contains("Wallpaper conflict: Slideshow (rotation paused by Windows settings)", report, StringComparison.Ordinal);
+        Assert.Contains("Windows activation: not activated", report, StringComparison.Ordinal);
+        Assert.Contains("Offline notification: after 5 days, update check: on, available: 1.4.0", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OFF3_Report_Healthy_HasNoProblemLines()
+    {
+        var report = DiagnosticsReport.Build(Info(new AppSettings { OfflineNotifyDays = 0, CheckForUpdates = false }, new ConnectionStatus(ConnectionState.Connected, null, null)));
+
+        Assert.DoesNotContain("Server problem", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("Wallpaper conflict", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("Windows activation", report, StringComparison.Ordinal);
+        Assert.Contains("Offline notification: off, update check: off", report, StringComparison.Ordinal);
     }
 
     [Fact]

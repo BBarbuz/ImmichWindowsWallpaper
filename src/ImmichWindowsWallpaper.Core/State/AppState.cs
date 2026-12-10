@@ -1,3 +1,6 @@
+using ImmichWindowsWallpaper.Core.Sources;
+using ImmichWindowsWallpaper.Core.Wallpaper;
+
 namespace ImmichWindowsWallpaper.Core.State;
 
 /// <summary>
@@ -25,6 +28,30 @@ public sealed class AppState
     /// <summary>OFF-1: czas ostatniej udanej synchronizacji, liczony mimo restartów.</summary>
     public DateTimeOffset? LastSuccessfulSyncUtc { get; set; }
 
+    /// <summary>
+    /// OFF-1: ostatni kontakt z serwerem (lista zdjęć pobrana), także gdy pobieranie przerwały warunki
+    /// (np. połączenie taryfowe). Od niego liczony jest czas „bez połączenia”, więc restarty go nie zerują.
+    /// </summary>
+    public DateTimeOffset? LastServerContactUtc { get; set; }
+
+    /// <summary>Wynik ostatniej synchronizacji (tabela trybu offline).</summary>
+    public SourceHealthState Health { get; set; } = new();
+
+    /// <summary>WP-9: wykryty konflikt z ustawieniami tła Windows.</summary>
+    public WallpaperConflict Conflict { get; set; }
+
+    /// <summary>
+    /// WP-9: użytkownik włączył w Windows pokaz slajdów albo Spotlight, więc harmonogram nie zmienia tapety,
+    /// dopóki nie wybierze „Wróć do zdjęć z Immich” (albo ręcznie „Następne zdjęcie”).
+    /// </summary>
+    public bool ConflictPaused { get; set; }
+
+    /// <summary>
+    /// WP-9: rodzaj tła odczytany zaraz po ostatniej zmianie tapety przez aplikację. Konfliktem jest dopiero późniejsza
+    /// zmiana na pokaz slajdów albo Spotlight, więc nieodświeżony przez Windows wpis nie wstrzymuje rotacji.
+    /// </summary>
+    public DesktopBackgroundMode? BackgroundModeAfterChange { get; set; }
+
     /// <summary>WP-10: tapeta sprzed pierwszego uruchomienia.</summary>
     public OriginalWallpaper? OriginalWallpaper { get; set; }
 
@@ -38,6 +65,26 @@ public sealed class AppState
     /// Kolejne zmiany idą najpierw naprzód po historii, a potem dalej w cyklu.
     /// </summary>
     public int? HistoryCursor { get; set; }
+}
+
+/// <summary>Problem źródła z ostatniej synchronizacji; zerowany po udanym kontakcie z serwerem.</summary>
+public sealed class SourceHealthState
+{
+    public SourceProblem Problem { get; set; }
+
+    /// <summary>Szczegół do komunikatu (np. wersja serwera).</summary>
+    public string? Detail { get; set; }
+
+    /// <summary>Tabela trybu offline: klucz API odrzucony tyle razy z rzędu.</summary>
+    public int ConsecutiveAuthFailures { get; set; }
+
+    /// <summary>Wybrane albumy, których serwer już nie udostępnia.</summary>
+#pragma warning disable CA2227 // Kolekcja jest serializowana do JSON.
+    public List<string> UnavailableCollections { get; set; } = [];
+#pragma warning restore CA2227
+
+    /// <summary>Od kiedy trwa bieżący problem (pierwsza nieudana próba po ostatnim kontakcie).</summary>
+    public DateTimeOffset? ProblemSinceUtc { get; set; }
 }
 
 /// <summary>WP-4: kolejność bieżącego cyklu. Zdjęcia przed <see cref="Position"/> są już pokazane.</summary>

@@ -561,4 +561,130 @@ Plik zawiera logi i ustawienia bez klucza API. Dołącz go do zgłoszenia błęd
   <data name="ConnectApiKeyHint" xml:space="preserve">
     <value>Utworzysz go w Immich: Ustawienia konta → Klucze API, z uprawnieniami album.read, asset.read i asset.view.</value>
   </data>
+  <data name="NotifyOfflineTitle" xml:space="preserve">
+    <value>Brak połączenia z Immich</value>
+  </data>
+  <data name="NotifyOfflineBody" xml:space="preserve">
+    <value>Od {0} dni nie mam połączenia z serwerem Immich. Pokazuję {1} zdjęć z bufora.</value>
+  </data>
+  <data name="NotifyButtonCheckSettings" xml:space="preserve">
+    <value>Sprawdź ustawienia</value>
+  </data>
+  <data name="NotifyButtonDontRemind" xml:space="preserve">
+    <value>Nie przypominaj</value>
+  </data>
+  <data name="NotifyApiKeyTitle" xml:space="preserve">
+    <value>Immich odrzuca klucz API</value>
+  </data>
+  <data name="NotifyApiKeyBody" xml:space="preserve">
+    <value>Klucz API został unieważniony albo nie ma wymaganych uprawnień. Zaloguj się ponownie, żeby pobierać nowe zdjęcia; do tego czasu pokazuję zdjęcia z bufora.</value>
+  </data>
+  <data name="NotifyButtonSignIn" xml:space="preserve">
+    <value>Zaloguj ponownie</value>
+  </data>
+  <data name="NotifyAlbumTitle" xml:space="preserve">
+    <value>Album niedostępny</value>
+  </data>
+  <data name="NotifyAlbumBody" xml:space="preserve">
+    <value>Wybrane albumy, których serwer już nie udostępnia: {0}. Zostały usunięte albo nie są już udostępnione; ich zdjęcia znikną z bufora.</value>
+  </data>
+  <data name="NotifyButtonChooseAlbum" xml:space="preserve">
+    <value>Wybierz album</value>
+  </data>
+  <data name="NotifyVersionTitle" xml:space="preserve">
+    <value>Niezgodna wersja Immich</value>
+  </data>
+  <data name="NotifyVersionBody" xml:space="preserve">
+    <value>Serwer ma Immich {0}, a ta aplikacja wymaga co najmniej {1}. Zaktualizuj Immich na serwerze; do tego czasu pokazuję zdjęcia z bufora.</value>
+  </data>
+  <data name="NotifyVersionUnknown" xml:space="preserve">
+    <value>nieznaną wersję</value>
+  </data>
+  <data name="NotifyCertificateTitle" xml:space="preserve">
+    <value>Problem z certyfikatem serwera</value>
+  </data>
+  <data name="NotifyCertificateBody" xml:space="preserve">
+    <value>Certyfikat serwera Immich nie jest zaufany albo różni się od zaakceptowanego. Dla bezpieczeństwa nie łączę się, dopóki go nie sprawdzisz w ustawieniach.</value>
+  </data>
+  <data name="NotifyPausedTitle" xml:space="preserve">
+    <value>Wstrzymałem zmianę tapety</value>
+  </data>
+  <data name="NotifyPausedSlideshowBody" xml:space="preserve">
+    <value>W ustawieniach Windows włączono pokaz slajdów jako tło pulpitu. Nie zmieniam tapety, dopóki nie wrócisz do zdjęć z Immich.</value>
+  </data>
+  <data name="NotifyPausedSpotlightBody" xml:space="preserve">
+    <value>W ustawieniach Windows włączono Windows Spotlight jako tło pulpitu. Nie zmieniam tapety, dopóki nie wrócisz do zdjęć z Immich.</value>
+  </data>
+  <data name="NotifyButtonResume" xml:space="preserve">
+    <value>Wróć do zdjęć z Immich</value>
+  </data>
+  <data name="NotifyLockedTitle" xml:space="preserve">
+    <value>Tapeta jest zablokowana</value>
+  </data>
+  <data name="NotifyLockedBody" xml:space="preserve">
+    <value>Zasady tego komputera (np. ustawione przez firmę) nie pozwalają zmieniać tapety, więc jej nie zmieniam.</value>
+  </data>
+  <data name="NotifyNotAppliedTitle" xml:space="preserve">
+    <value>Windows nie zmienił tapety</value>
+  </data>
+  <data name="NotifyNotAppliedBody" xml:space="preserve">
+    <value>Windows przyjął nową tapetę, ale zostawił poprzednią. Spróbuję ponownie później.</value>
+  </data>
+  <data name="NotifyNotActivatedHint" xml:space="preserve">
+    <value>Ten Windows nie jest aktywowany, a wtedy zmiana tła bywa zablokowana.</value>
+  </data>
+  <data name="NotifyUpdateTitle" xml:space="preserve">
+    <value>Dostępna nowa wersja</value>
+  </data>
+  <data name="NotifyUpdateBody" xml:space="preserve">
+    <value>Dostępna jest wersja {0} aplikacji ImmichWindowsWallpaper (masz {1}).</value>
+  </data>
+  <data name="NotifyButtonInstall" xml:space="preserve">
+    <value>Zainstaluj</value>
+  </data>
+  <data name="NotifyButtonDownload" xml:space="preserve">
+    <value>Pobierz</value>
+  </data>
+  <data name="NotifyClickForDetails" xml:space="preserve">
+    <value>Kliknij, aby zobaczyć szczegóły.</value>
+  </data>
+  <data name="NotifyUpdateFailed" xml:space="preserve">
+    <value>Nie udało się zainstalować aktualizacji ({0}). Otwieram stronę wydania, żeby można było zainstalować ją samodzielnie.</value>
+  </data>
+  <data name="NotifyUpdateDownloading" xml:space="preserve">
+    <value>Pobieram wersję {0}…</value>
+  </data>
+  <data name="TrayResumeFromConflict" xml:space="preserve">
+    <value>Wróć do zdjęć z Immich</value>
+  </data>
+  <data name="TrayInstallUpdate" xml:space="preserve">
+    <value>Zainstaluj wersję {0}</value>
+  </data>
+  <data name="TrayDownloadUpdate" xml:space="preserve">
+    <value>Pobierz wersję {0}</value>
+  </data>
+  <data name="TooltipPausedByWindows" xml:space="preserve">
+    <value>Wstrzymane: zmieniono tło w Windows</value>
+  </data>
+  <data name="TooltipWallpaperLocked" xml:space="preserve">
+    <value>Tapeta zablokowana zasadami</value>
+  </data>
+  <data name="TooltipKeyRejected" xml:space="preserve">
+    <value>Klucz API odrzucony – zaloguj się ponownie</value>
+  </data>
+  <data name="TooltipOfflineSince" xml:space="preserve">
+    <value>Offline od {0} – zdjęcia z bufora</value>
+  </data>
+  <data name="AdvancedNotifications" xml:space="preserve">
+    <value>Powiadomienia i aktualizacje</value>
+  </data>
+  <data name="AdvancedNotifyOffline" xml:space="preserve">
+    <value>Powiadom, gdy serwer nie odpowiada od</value>
+  </data>
+  <data name="AdvancedNotifyOfflineDays" xml:space="preserve">
+    <value>dni</value>
+  </data>
+  <data name="AdvancedCheckUpdates" xml:space="preserve">
+    <value>Sprawdzaj raz dziennie, czy jest nowa wersja (GitHub)</value>
+  </data>
 </root>

@@ -6,9 +6,11 @@ using ImmichWindowsWallpaper.Core.IO;
 using ImmichWindowsWallpaper.Core.Immich;
 using ImmichWindowsWallpaper.Core.Logging;
 using ImmichWindowsWallpaper.Core.Network;
+using ImmichWindowsWallpaper.Core.Notifications;
 using ImmichWindowsWallpaper.Core.Settings;
 using ImmichWindowsWallpaper.Core.Setup;
 using ImmichWindowsWallpaper.Core.Sources;
+using ImmichWindowsWallpaper.Core.Updates;
 using ImmichWindowsWallpaper.Platform;
 
 namespace ImmichWindowsWallpaper;
@@ -59,6 +61,12 @@ internal sealed class AppHost : IAsyncDisposable
 
     public WallpaperEngine Engine { get; private set; }
 
+    /// <summary>Tabela trybu offline, OFF-2: które powiadomienia pokazać.</summary>
+    public AlertCenter Alerts { get; private set; } = null!;
+
+    /// <summary>UPD-1: sprawdzanie i pobieranie nowych wersji.</summary>
+    public UpdateService Updates { get; private set; } = null!;
+
     /// <summary>CON-6: zaufane certyfikaty, wspólne dla całej aplikacji.</summary>
     public CertificateTrust Trust { get; }
 
@@ -66,6 +74,12 @@ internal sealed class AppHost : IAsyncDisposable
     public HttpClient Http { get; }
 
     public ApiKeyVault Vault { get; }
+
+    /// <summary>
+    /// UPD-1: osobny klient dla GitHub Releases (zwykłe zaufanie certyfikatom systemu, bez TOFU serwera Immich).
+    /// GitHub wymaga nagłówka User-Agent: tylko nazwa i wersja aplikacji, bez danych użytkownika.
+    /// </summary>
+    private HttpClient UpdateHttp { get; } = CreateUpdateClient();
 
     /// <summary>NET-2, NET-3, NET-7: bieżąca sieć (profil, brama, koszt połączenia).</summary>
     public WindowsNetworkInfo Network { get; }
@@ -131,7 +145,19 @@ internal sealed class AppHost : IAsyncDisposable
             time,
             new Random(),
             log,
-            new DownloadPolicy(WindowsBattery.Read, network, () => host.Settings.SkipDownloadsOnMeteredConnection));
+            new DownloadPolicy(WindowsBattery.Read, network, () => host.Settings.SkipDownloadsOnMeteredConnection),
+            new WindowsWallpaperEnvironment());
+
+        host.Alerts = new AlertCenter(paths.AlertsFile, time, log);
+        host.Updates = new UpdateService(
+            new GitHubReleases(host.UpdateHttp),
+            paths.UpdatesFile,
+            paths.UpdatesDirectory,
+            time,
+            log,
+            AppInfo.Version,
+            RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64",
+            new AuthenticodeVerifier(AuthenticodeVerifier.SignPathPublisher));
 
         // NET-4: zmiana sieci → wybór adresu po ustaniu serii zdarzeń; nowy adres → synchronizacja od razu.
         network.Changed += (_, _) => host.Router.NotifyNetworkChanged();
@@ -203,6 +229,13 @@ internal sealed class AppHost : IAsyncDisposable
         }
     }
 
+    private static HttpClient CreateUpdateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+        client.DefaultRequestHeaders.UserAgent.Add(new System.Net.Http.Headers.ProductInfoHeaderValue(AppInfo.ProductName, AppInfo.Version));
+        return client;
+    }
+
     private static bool SourceChanged(AppSettings previous, AppSettings next) =>
         !previous.ServerAddresses.SequenceEqual(next.ServerAddresses)
         || previous.ProtectedApiKey != next.ProtectedApiKey
@@ -226,6 +259,8 @@ internal sealed class AppHost : IAsyncDisposable
         // Najpierw silnik (przerywa synchronizację, która korzysta z wyboru adresu), potem wybór adresu.
         await Engine.DisposeAsync().ConfigureAwait(false);
         await Router.DisposeAsync().ConfigureAwait(false);
+        Updates.Dispose();
+        UpdateHttp.Dispose();
         Http.Dispose();
         Log.Info("Stopped.");
     }

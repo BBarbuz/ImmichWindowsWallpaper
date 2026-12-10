@@ -21,6 +21,7 @@ internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
     public void SetWallpaper(WallpaperRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        string? applied = null;
         try
         {
             StaThread.Run(() => WithDesktopWallpaper(wallpaper =>
@@ -30,12 +31,46 @@ internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
 
                 // null = wszystkie monitory (WP-6).
                 wallpaper.SetWallpaper(null, request.ImagePath);
+                applied = ReadWallpaperPath(wallpaper);
             }));
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
         {
             log.Warn("IDesktopWallpaper failed; falling back to SystemParametersInfo.", ex);
             SetWithSystemParametersInfo(request.ImagePath, ToPosition(request.Fit), request.Background);
+            return;
+        }
+
+        if (IsSamePath(applied, request.ImagePath))
+        {
+            return;
+        }
+
+        // WP-9: Windows przyjął polecenie, ale tapeta jest inna (np. Windows bez aktywacji): jeszcze próba przez SPI.
+        log.Warn("The wallpaper read back after setting it differs; retrying with SystemParametersInfo.");
+        SetWithSystemParametersInfo(request.ImagePath, ToPosition(request.Fit), request.Background);
+        using var desktop = Registry.CurrentUser.OpenSubKey(DesktopKey);
+        if (!IsSamePath(desktop?.GetValue("WallPaper") as string, request.ImagePath))
+        {
+            throw new WallpaperNotAppliedException("Windows kept a different wallpaper after it was set.");
+        }
+    }
+
+    /// <summary>Pusty odczyt (np. różne tapety na monitorach) nie jest dowodem porażki.</summary>
+    internal static bool IsSamePath(string? actual, string expected)
+    {
+        if (string.IsNullOrEmpty(actual))
+        {
+            return true;
+        }
+
+        try
+        {
+            return string.Equals(Path.GetFullPath(actual), Path.GetFullPath(expected), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
         }
     }
 

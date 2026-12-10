@@ -362,6 +362,90 @@ internal static class Strings
 
     public static string DiagnosticsCopy => Get();
 
+    public static string NotifyOfflineTitle => Get();
+
+    public static string NotifyOfflineBody => Get();
+
+    public static string NotifyButtonCheckSettings => Get();
+
+    public static string NotifyButtonDontRemind => Get();
+
+    public static string NotifyApiKeyTitle => Get();
+
+    public static string NotifyApiKeyBody => Get();
+
+    public static string NotifyButtonSignIn => Get();
+
+    public static string NotifyAlbumTitle => Get();
+
+    public static string NotifyAlbumBody => Get();
+
+    public static string NotifyButtonChooseAlbum => Get();
+
+    public static string NotifyVersionTitle => Get();
+
+    public static string NotifyVersionBody => Get();
+
+    public static string NotifyVersionUnknown => Get();
+
+    public static string NotifyCertificateTitle => Get();
+
+    public static string NotifyCertificateBody => Get();
+
+    public static string NotifyPausedTitle => Get();
+
+    public static string NotifyPausedSlideshowBody => Get();
+
+    public static string NotifyPausedSpotlightBody => Get();
+
+    public static string NotifyButtonResume => Get();
+
+    public static string NotifyLockedTitle => Get();
+
+    public static string NotifyLockedBody => Get();
+
+    public static string NotifyNotAppliedTitle => Get();
+
+    public static string NotifyNotAppliedBody => Get();
+
+    public static string NotifyNotActivatedHint => Get();
+
+    public static string NotifyUpdateTitle => Get();
+
+    public static string NotifyUpdateBody => Get();
+
+    public static string NotifyButtonInstall => Get();
+
+    public static string NotifyButtonDownload => Get();
+
+    public static string NotifyClickForDetails => Get();
+
+    public static string NotifyUpdateFailed => Get();
+
+    public static string NotifyUpdateDownloading => Get();
+
+    public static string TrayResumeFromConflict => Get();
+
+    public static string TrayInstallUpdate => Get();
+
+    public static string TrayDownloadUpdate => Get();
+
+    public static string TooltipPausedByWindows => Get();
+
+    public static string TooltipWallpaperLocked => Get();
+
+    public static string TooltipKeyRejected => Get();
+
+    public static string TooltipOfflineSince => Get();
+
+    public static string AdvancedNotifications => Get();
+
+    public static string AdvancedNotifyOffline => Get();
+
+    public static string AdvancedNotifyOfflineDays => Get();
+
+    public static string AdvancedCheckUpdates => Get();
+
     public static string Format(string format, params object?[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
 
     internal static ResourceManager ResourceManager => Manager;

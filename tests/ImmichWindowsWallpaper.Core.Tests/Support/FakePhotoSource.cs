@@ -14,6 +14,16 @@ public sealed class FakePhotoSource(string name = "Fake") : IPhotoSource
 
     public bool Unavailable { get; set; }
 
+    /// <summary>Rodzaj problemu zgłaszany, gdy <see cref="Unavailable"/>.</summary>
+    public SourceProblem Problem { get; set; } = SourceProblem.Unreachable;
+
+    public string? ProblemDetail { get; set; }
+
+    /// <summary>Albumy, których „serwer” już nie udostępnia.</summary>
+    public List<string> MissingCollections { get; } = [];
+
+    public IReadOnlyList<string> UnavailableCollections => [.. MissingCollections];
+
     /// <summary>Zdjęcia, których pobranie kończy się błędem pojedynczego zdjęcia.</summary>
     public HashSet<string> FailingIds { get; } = [];
 
@@ -41,7 +51,7 @@ public sealed class FakePhotoSource(string name = "Fake") : IPhotoSource
         ListCalls++;
         if (Unavailable)
         {
-            throw new PhotoSourceUnavailableException("offline");
+            throw new PhotoSourceUnavailableException(Problem, "offline") { Detail = ProblemDetail };
         }
 
         return Task.FromResult<IReadOnlyList<PhotoSourceItem>>([.. Ids.Select(id => new PhotoSourceItem(id, null, id))]);

@@ -48,7 +48,11 @@ internal static class DiagnosticsSnapshot
     public static async Task<DiagnosticsInfo> TakeAsync(AppHost host, Core.Immich.ImmichServerVersion? serverVersion)
     {
         ArgumentNullException.ThrowIfNull(host);
-        var (network, metered) = await Task.Run(() => (host.Network.GetCurrent(), host.Network.IsMetered())).ConfigureAwait(true);
+        var engine = host.Engine.Status;
+        var (network, metered, activated) = await Task.Run(() => (
+            host.Network.GetCurrent(),
+            host.Network.IsMetered(),
+            engine.Conflict == Core.Wallpaper.WallpaperConflict.NotApplied ? Platform.WindowsActivation.IsActivated() : (bool?)null)).ConfigureAwait(true);
         return new DiagnosticsInfo(
             Core.AppInfo.Version,
             $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})",
@@ -56,8 +60,12 @@ internal static class DiagnosticsSnapshot
             network,
             metered,
             host.Router.Status,
-            host.Engine.Status,
+            engine,
             host.Settings,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow)
+        {
+            AvailableUpdate = host.Settings.CheckForUpdates ? host.Updates.AvailableVersion : null,
+            WindowsActivated = activated,
+        };
     }
 }

@@ -55,9 +55,26 @@ public sealed class ImmichPhotoSource : IPhotoSource
 
     public IReadOnlyList<ImmichPhotoScope> Scopes => _scopes;
 
+    public IReadOnlyList<string> UnavailableCollections { get; private set; } = [];
+
+    /// <summary>Tabela trybu offline: błąd, który sam się nie naprawi (klucz, wersja, certyfikat), ma osobne powiadomienie.</summary>
+    private static PhotoSourceUnavailableException Unavailable(ImmichException ex)
+    {
+        var problem = ex.Kind switch
+        {
+            ImmichErrorKind.InvalidApiKey or ImmichErrorKind.MissingPermission => SourceProblem.AuthRejected,
+            ImmichErrorKind.UnsupportedVersion => SourceProblem.UnsupportedVersion,
+            ImmichErrorKind.CertificateUntrusted or ImmichErrorKind.CertificateChanged => SourceProblem.Certificate,
+            _ => SourceProblem.Unreachable,
+        };
+
+        return new PhotoSourceUnavailableException(problem, ex.Message, ex) { Detail = ex.ServerVersion?.ToString() };
+    }
+
     public async Task<IReadOnlyList<PhotoSourceItem>> ListAsync(CancellationToken cancellationToken)
     {
         _client = null;
+        var unavailable = new List<string>();
         var client = await _clients.GetClientAsync(cancellationToken).ConfigureAwait(false)
             ?? throw new PhotoSourceUnavailableException("No server address answers on this network.");
         try
@@ -89,6 +106,7 @@ public sealed class ImmichPhotoSource : IPhotoSource
                 {
                     // ALB-4: album usunięty albo już nieudostępniony. Jego zdjęcia znikają z bufora (prywatność).
                     _log.Warn($"Album {scope.AlbumId} is not available any more; its photos will be removed from the cache. {ex.Message}");
+                    unavailable.Add(scope.AlbumId!);
                     continue;
                 }
 
@@ -97,6 +115,7 @@ public sealed class ImmichPhotoSource : IPhotoSource
 
             _log.Info($"Immich: {items.Count} photos in {_scopes.Count} selected collections.");
             _client = client;
+            UnavailableCollections = unavailable;
             return items;
         }
         catch (ImmichException ex)
@@ -107,7 +126,7 @@ public sealed class ImmichPhotoSource : IPhotoSource
                 _clients.ReportUnreachable(client);
             }
 
-            throw new PhotoSourceUnavailableException(ex.Message, ex);
+            throw Unavailable(ex);
         }
     }
 
@@ -147,7 +166,7 @@ public sealed class ImmichPhotoSource : IPhotoSource
                 _clients.ReportUnreachable(client);
             }
 
-            throw new PhotoSourceUnavailableException(ex.Message, ex);
+            throw Unavailable(ex);
         }
         catch (ImmichException ex)
         {

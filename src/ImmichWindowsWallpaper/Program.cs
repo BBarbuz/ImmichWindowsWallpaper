@@ -1,5 +1,6 @@
 using ImmichWindowsWallpaper.Core;
 using ImmichWindowsWallpaper.Core.Logging;
+using ImmichWindowsWallpaper.Core.Notifications;
 using ImmichWindowsWallpaper.Platform;
 using ImmichWindowsWallpaper.Resources;
 
@@ -32,12 +33,16 @@ internal static class Program
             return string.IsNullOrEmpty(AppInfo.Version) || string.IsNullOrEmpty(Strings.TrayExit) ? 1 : 0;
         }
 
+        AppIdentity.ApplyToProcess();
+
+        // OFF-4: przycisk natywnego powiadomienia uruchamia aplikację z adresem immich-wallpaper:…
+        var link = args.FirstOrDefault(a => a.StartsWith(NotificationLinks.Scheme + ":", StringComparison.OrdinalIgnoreCase));
         var restarting = args.Contains(RestartArgument, StringComparer.OrdinalIgnoreCase);
         using var instance = SingleInstance.Acquire(restarting ? RestartWait : TimeSpan.Zero);
         if (!instance.IsFirst)
         {
-            // Druga kopia otwiera okno ustawień pierwszej i kończy działanie.
-            InstanceChannel.Send(InstanceChannel.ShowSettingsCommand, TimeSpan.FromSeconds(3));
+            // Druga kopia przekazuje polecenie pierwszej (domyślnie: pokaż ustawienia) i kończy działanie.
+            InstanceChannel.Send(link is null ? InstanceChannel.ShowSettingsCommand : InstanceChannel.LinkCommandPrefix + link, TimeSpan.FromSeconds(3));
             return 0;
         }
 
@@ -64,7 +69,7 @@ internal static class Program
             e.SetObserved();
         };
 
-        using (var context = new TrayApplicationContext(host))
+        using (var context = new TrayApplicationContext(host, link))
         {
             Application.Run(context);
         }

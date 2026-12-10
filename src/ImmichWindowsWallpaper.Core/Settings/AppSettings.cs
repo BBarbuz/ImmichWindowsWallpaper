@@ -20,6 +20,10 @@ public sealed record AppSettings
     public const int MinCacheMaxPhotos = 10;
     public const long MinCacheMaxBytes = 50L * 1024 * 1024;
 
+    /// <summary>Tabela trybu offline: powiadomienie po tylu dniach bez połączenia (1–30, 0 = wyłączone).</summary>
+    public const int DefaultOfflineNotifyDays = 7;
+    public const int MaxOfflineNotifyDays = 30;
+
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
 
     /// <summary>WP-1: interwał zmiany tapety w minutach (1 min – 24 h, domyślnie 30 min).</summary>
@@ -75,6 +79,14 @@ public sealed record AppSettings
     /// <summary>Język interfejsu; zmiana działa po ponownym uruchomieniu aplikacji.</summary>
     public UiLanguage Language { get; init; } = UiLanguage.System;
 
+    /// <summary>
+    /// Tabela trybu offline: po ilu dniach bez połączenia z serwerem pokazać powiadomienie (1–30), 0 = nigdy.
+    /// </summary>
+    public int OfflineNotifyDays { get; init; } = DefaultOfflineNotifyDays;
+
+    /// <summary>UPD-1: sprawdzaj raz dziennie, czy w GitHub Releases jest nowa wersja.</summary>
+    public bool CheckForUpdates { get; init; } = true;
+
     /// <summary>CON-6: certyfikaty zaakceptowane przez użytkownika (TOFU).</summary>
     public IReadOnlyList<TrustedCertificate> TrustedCertificates { get; init; } = [];
 
@@ -108,6 +120,7 @@ public sealed record AppSettings
         DownloadQuality = Enum.IsDefined(DownloadQuality) ? DownloadQuality : DownloadQuality.Auto,
         ExcludedPhotoIds = [.. (ExcludedPhotoIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)],
         Language = Enum.IsDefined(Language) ? Language : UiLanguage.System,
+        OfflineNotifyDays = Math.Clamp(OfflineNotifyDays, 0, MaxOfflineNotifyDays),
         TrustedCertificates = [.. (TrustedCertificates ?? [])
             .Where(c => c is not null && !string.IsNullOrWhiteSpace(c.Endpoint) && !string.IsNullOrWhiteSpace(c.Sha256))
             .DistinctBy(c => c.Endpoint, StringComparer.OrdinalIgnoreCase)],
@@ -133,6 +146,8 @@ public sealed record AppSettings
         && DownloadQuality == other.DownloadQuality
         && (ExcludedPhotoIds ?? []).SequenceEqual(other.ExcludedPhotoIds ?? [], StringComparer.Ordinal)
         && Language == other.Language
+        && OfflineNotifyDays == other.OfflineNotifyDays
+        && CheckForUpdates == other.CheckForUpdates
         && (TrustedCertificates ?? []).SequenceEqual(other.TrustedCertificates ?? []);
 
     public override int GetHashCode() => HashCode.Combine(IntervalMinutes, ServerAddresses.Count, ProtectedApiKey, LocalFolderPath, IncludeFavorites);

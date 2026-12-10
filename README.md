@@ -26,6 +26,9 @@ Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to insta
 - Sign in with email and password (the app creates a limited API key and never stores your password) or paste an API key.
 - Setup wizard: server address, sign-in, albums with cover thumbnails, interval. From download to your first wallpaper in about two minutes.
 - Tray menu: next and previous photo, open the current photo in Immich, skip a photo forever, pause, status, and exit with your previous wallpaper restored.
+- Quiet when things go wrong: one notification after a week without the server (adjustable, or off), when the server rejects the API key, when an album disappears or when the server certificate changes, with a gray dot on the tray icon after a day offline. Never a stream of errors.
+- Respects Windows: if you switch the desktop background to a slideshow or Windows Spotlight, the app pauses and offers a one-click way back; a wallpaper locked by policy is left alone.
+- Update check once a day on GitHub Releases (can be turned off); the installed version downloads the installer, verifies its checksum and installs it silently.
 - Settings saved instantly, without an Apply button. Diagnostics window and log export (API keys removed) for bug reports.
 - Polish and English UI, light and dark theme following Windows, High-DPI and full keyboard support.
 - No telemetry. The app only talks to your Immich server and, optionally, to GitHub Releases to check for updates.

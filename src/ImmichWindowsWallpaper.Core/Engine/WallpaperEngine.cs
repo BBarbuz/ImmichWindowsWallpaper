@@ -42,6 +42,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
     private readonly JsonFileStore<AppState> _stateStore;
     private readonly IWallpaperSetter _setter;
     private readonly IDownloadConditions? _downloadConditions;
+    private readonly IWallpaperEnvironment? _environment;
     private readonly TimeProvider _time;
     private readonly Random _random;
     private readonly IAppLog _log;
@@ -71,7 +72,8 @@ public sealed class WallpaperEngine : IAsyncDisposable
         TimeProvider time,
         Random random,
         IAppLog log,
-        IDownloadConditions? downloadConditions = null)
+        IDownloadConditions? downloadConditions = null,
+        IWallpaperEnvironment? environment = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings.Normalize();
@@ -82,6 +84,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _downloadConditions = downloadConditions;
+        _environment = environment;
         _originalBackupDirectory = originalBackupDirectory;
         _stateStore = new JsonFileStore<AppState>(
             stateFilePath,
@@ -106,7 +109,13 @@ public sealed class WallpaperEngine : IAsyncDisposable
                 pause.IsActive(Now),
                 _state.LastSuccessfulSyncUtc,
                 _source is not null,
-                Volatile.Read(ref _syncRunning) == 1);
+                Volatile.Read(ref _syncRunning) == 1)
+            {
+                LastServerContactUtc = _state.LastServerContactUtc,
+                Health = SourceHealth.From(_state.Health),
+                Conflict = _state.Conflict,
+                ConflictPaused = _state.ConflictPaused,
+            };
         }
     }
 
@@ -128,6 +137,8 @@ public sealed class WallpaperEngine : IAsyncDisposable
             _state.Pause ??= PauseState.None;
             _state.Rotation ??= new RotationState();
             _state.History ??= [];
+            _state.Health ??= new SourceHealthState();
+            _state.Health.UnavailableCollections ??= [];
             _log.Info($"Engine starting: {_cache.Count} photos in cache, state {loaded.Status}.");
 
             CaptureOriginalLocked();
@@ -184,7 +195,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
         await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
         try
         {
-            changed = ChangeLocked("manual");
+            changed = ChangeLocked("manual", userRequested: true);
         }
         finally
         {
@@ -236,7 +247,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
             _cache.MarkRemovedFromSource([photoId]);
             if (_state.CurrentPhotoId == photoId)
             {
-                ChangeLocked("photo skipped");
+                ChangeLocked("photo skipped", userRequested: true);
             }
 
             PurgeRemovedFromSourceLocked();
@@ -309,7 +320,8 @@ public sealed class WallpaperEngine : IAsyncDisposable
         await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
         try
         {
-            if (_state.CurrentPhotoId is { } id && _cache.TryGet(id, out var entry) && File.Exists(_cache.GetFilePath(entry)))
+            if (_state.CurrentPhotoId is { } id && _cache.TryGet(id, out var entry) && File.Exists(_cache.GetFilePath(entry))
+                && CanChangeLocked(userRequested: false))
             {
                 TrySetWallpaper(_cache.GetFilePath(entry), "reapply");
             }
@@ -318,6 +330,28 @@ public sealed class WallpaperEngine : IAsyncDisposable
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// WP-9: „Wróć do zdjęć z Immich” po wstrzymaniu przez pokaz slajdów albo Spotlight. Tapeta zmienia się od razu,
+    /// co w Windows przełącza tło z powrotem na obraz.
+    /// </summary>
+    public async Task<bool> ResumeFromConflictAsync()
+    {
+        bool changed;
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            changed = ChangeLocked("resumed after a Windows background conflict", userRequested: true);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ArmTimer();
+        RaiseStatus();
+        return changed;
     }
 
     /// <summary>ALB-3: „Odśwież teraz”.</summary>
@@ -350,6 +384,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
             _settings = settings.Normalize();
             _source = source;
             _state.LastSyncAttemptUtc = null;
+            _state.Health = new SourceHealthState();
             SaveStateLocked();
             _log.Info(source is null ? "Photo source removed." : $"Photo source changed: {source.Name}.");
         }
@@ -487,8 +522,17 @@ public sealed class WallpaperEngine : IAsyncDisposable
         }
     }
 
-    private bool ChangeLocked(string reason)
+    /// <param name="userRequested">
+    /// Jawne polecenie użytkownika („Następne”, „Poprzednie”, „Pomiń”, „Wróć do zdjęć”): ma pierwszeństwo przed pokazem
+    /// slajdów i Spotlight (WP-9). Zmiany z harmonogramu je respektują.
+    /// </param>
+    private bool ChangeLocked(string reason, bool userRequested = false)
     {
+        if (!CanChangeLocked(userRequested))
+        {
+            return false;
+        }
+
         if (ForwardInHistoryLocked(reason) is { } replayed)
         {
             return replayed;
@@ -563,6 +607,11 @@ public sealed class WallpaperEngine : IAsyncDisposable
 
     private bool PreviousLocked()
     {
+        if (!CanChangeLocked(userRequested: true))
+        {
+            return false;
+        }
+
         var history = _state.History;
         var cursor = _state.HistoryCursor ?? history.Count - 1;
         for (var i = Math.Min(cursor, history.Count) - 1; i >= 0; i--)
@@ -631,7 +680,23 @@ public sealed class WallpaperEngine : IAsyncDisposable
         try
         {
             _setter.SetWallpaper(new WallpaperRequest(path, _settings.Fit, _settings.BackgroundRgb));
+            if (_state.Conflict == WallpaperConflict.NotApplied)
+            {
+                SetConflictLocked(WallpaperConflict.None);
+            }
+
+            RememberBackgroundModeLocked();
             return true;
+        }
+        catch (WallpaperNotAppliedException ex)
+        {
+            if (_state.Conflict != WallpaperConflict.NotApplied)
+            {
+                _log.Warn($"Windows did not apply the wallpaper ({reason}): {ex.Message}");
+            }
+
+            SetConflictLocked(WallpaperConflict.NotApplied);
+            return false;
         }
 #pragma warning disable CA1031 // Błąd systemu przy ustawianiu tapety nie może zatrzymać aplikacji.
         catch (Exception ex)
@@ -640,6 +705,140 @@ public sealed class WallpaperEngine : IAsyncDisposable
             _log.Error($"Setting the wallpaper failed ({reason}).", ex);
             return false;
         }
+    }
+
+    /// <summary>
+    /// WP-9: czy wolno teraz zmienić tapetę. Zasady grupy blokują zawsze. Pokaz slajdów albo Spotlight włączony
+    /// po tym, jak aplikacja ustawiła tapetę, to wybór użytkownika: harmonogram się wstrzymuje. Pierwsza zmiana
+    /// (po kreatorze) i jawne polecenia użytkownika mają pierwszeństwo.
+    /// </summary>
+    private bool CanChangeLocked(bool userRequested)
+    {
+        if (_environment is null)
+        {
+            return true;
+        }
+
+        DesktopBackgroundMode mode;
+        bool locked;
+        try
+        {
+            locked = _environment.IsWallpaperLockedByPolicy();
+            mode = locked ? DesktopBackgroundMode.Unknown : _environment.GetBackgroundMode();
+        }
+#pragma warning disable CA1031 // Nieudany odczyt ustawień Windows nie może blokować zmiany tapety.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _log.Debug($"Could not read the Windows background settings: {ex.Message}");
+            return !_state.ConflictPaused || userRequested;
+        }
+
+        if (locked)
+        {
+            if (_state.Conflict != WallpaperConflict.PolicyLocked)
+            {
+                _log.Warn("The wallpaper is locked by a group policy; not changing it.");
+            }
+
+            SetConflictLocked(WallpaperConflict.PolicyLocked);
+            return false;
+        }
+
+        if (userRequested || _state.LastChangeUtc is null)
+        {
+            if (_state.ConflictPaused)
+            {
+                _state.ConflictPaused = false;
+                _log.Info("Wallpaper changes resumed after a Windows background conflict.");
+            }
+
+            SetConflictLocked(_state.Conflict == WallpaperConflict.NotApplied ? WallpaperConflict.NotApplied : WallpaperConflict.None);
+            return true;
+        }
+
+        if (_state.ConflictPaused)
+        {
+            return false;
+        }
+
+        if (_state.BackgroundModeAfterChange is not { } baseline)
+        {
+            // Stan sprzed M5: punkt odniesienia to tło widziane teraz.
+            _state.BackgroundModeAfterChange = mode;
+            SaveStateLocked();
+            baseline = mode;
+        }
+
+        if (mode is DesktopBackgroundMode.Slideshow or DesktopBackgroundMode.Spotlight && mode != baseline)
+        {
+            _state.ConflictPaused = true;
+            SetConflictLocked(mode == DesktopBackgroundMode.Slideshow ? WallpaperConflict.Slideshow : WallpaperConflict.Spotlight);
+            _log.Info($"Windows background was switched to {mode}; wallpaper changes are paused until the user resumes them.");
+            return false;
+        }
+
+        if (_state.Conflict == WallpaperConflict.PolicyLocked)
+        {
+            _log.Info("The wallpaper is no longer locked by a group policy.");
+            SetConflictLocked(WallpaperConflict.None);
+        }
+
+        return true;
+    }
+
+    private void RememberBackgroundModeLocked()
+    {
+        if (_environment is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _state.BackgroundModeAfterChange = _environment.GetBackgroundMode();
+        }
+#pragma warning disable CA1031 // Brak odczytu oznacza tylko brak punktu odniesienia.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _log.Debug($"Could not read the Windows background settings: {ex.Message}");
+            _state.BackgroundModeAfterChange = null;
+        }
+    }
+
+    private void SetConflictLocked(WallpaperConflict conflict)
+    {
+        if (_state.Conflict != conflict)
+        {
+            _state.Conflict = conflict;
+            SaveStateLocked();
+        }
+    }
+
+    /// <summary>OFF-1: udany kontakt z serwerem zeruje problemy i licznik dni bez połączenia.</summary>
+    private void RecordContactLocked(IReadOnlyList<string> unavailableCollections)
+    {
+        _state.LastServerContactUtc = Now;
+        _state.Health = new SourceHealthState { UnavailableCollections = [.. unavailableCollections] };
+        if (unavailableCollections.Count > 0)
+        {
+            _log.Warn($"{unavailableCollections.Count} selected album(s) are not available on the server any more.");
+        }
+    }
+
+    private void RecordProblemLocked(SourceProblem problem, string? detail)
+    {
+        var health = _state.Health;
+        health.ProblemSinceUtc ??= Now;
+        health.Problem = problem;
+        health.Detail = detail;
+        if (problem == SourceProblem.AuthRejected)
+        {
+            health.ConsecutiveAuthFailures++;
+        }
+
+        SaveStateLocked();
     }
 
     /// <summary>ALB-4: pliki zdjęć usuniętych ze źródła znikają, gdy przestają być tapetą.</summary>
@@ -752,6 +951,12 @@ public sealed class WallpaperEngine : IAsyncDisposable
         catch (Exception ex) when (ex is PhotoSourceUnavailableException or IOException or UnauthorizedAccessException or HttpRequestException)
         {
             _log.Warn($"Photo source unavailable ({ex.Message}); showing photos from the cache.");
+            var unavailable = ex as PhotoSourceUnavailableException;
+            await WithLockAsync(() =>
+            {
+                EnsureCurrent(source, token);
+                RecordProblemLocked(unavailable?.Problem ?? SourceProblem.Unreachable, unavailable?.Detail);
+            }).ConfigureAwait(false);
             return;
         }
 
@@ -767,6 +972,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
         await WithLockAsync(() =>
         {
             EnsureCurrent(source, token);
+            RecordContactLocked(source.UnavailableCollections);
             var unshown = RotationPlanner.Unshown(_state.Rotation);
             plan = SyncPlanner.Plan(items, _cache.Snapshot(), unshown, _state.CurrentPhotoId, Limits, _random);
             _cache.Remove(plan.ToDelete);
@@ -855,6 +1061,12 @@ public sealed class WallpaperEngine : IAsyncDisposable
                 }
                 catch (PhotoSourceUnavailableException ex)
                 {
+                    if (ex.Problem != SourceProblem.Unreachable)
+                    {
+                        // Np. klucz unieważniony w trakcie pobierania: liczy się jak odrzucenie przy liście.
+                        await WithLockAsync(() => RecordProblemLocked(ex.Problem, ex.Detail)).ConfigureAwait(false);
+                    }
+
                     Stop("source unavailable: " + ex.Message);
                     return;
                 }
@@ -986,9 +1198,10 @@ public sealed class WallpaperEngine : IAsyncDisposable
         }
         else
         {
+            // Pierwsza zmiana się nie udała (np. WP-9: tapeta zablokowana), choć zdjęcia są: ponowna próba jak po błędzie.
             var due = _state.LastChangeUtc is { } last
                 ? Schedule.NormalizeLastChange(now, last) + _settings.Interval
-                : now + _settings.Interval;
+                : now + (_cache.Count > 0 && ChangeRetryInterval < _settings.Interval ? ChangeRetryInterval : _settings.Interval);
             next = due > now ? due : now + ChangeRetryInterval;
         }
 

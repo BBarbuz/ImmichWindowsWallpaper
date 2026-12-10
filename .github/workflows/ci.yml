@@ -45,7 +45,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-windows
           path: TestResults
@@ -87,7 +87,7 @@ jobs:
           $p = Start-Process publish/win-x64/ImmichWindowsWallpaper.exe -ArgumentList '--smoke-test' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: ImmichWindowsWallpaper-${{ matrix.rid }}
           path: publish/${{ matrix.rid }}/ImmichWindowsWallpaper.exe

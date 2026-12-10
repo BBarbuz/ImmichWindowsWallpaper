@@ -35,6 +35,9 @@ public sealed class WallpaperEngine : IAsyncDisposable
 
     private const int MaxChangeAttempts = 3;
 
+    /// <summary>WP-11: ile zdjęć wstecz pamięta „Poprzednie zdjęcie”.</summary>
+    public const int MaxHistory = 100;
+
     private readonly PhotoCache _cache;
     private readonly JsonFileStore<AppState> _stateStore;
     private readonly IWallpaperSetter _setter;
@@ -124,6 +127,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
             _state = loaded.Value;
             _state.Pause ??= PauseState.None;
             _state.Rotation ??= new RotationState();
+            _state.History ??= [];
             _log.Info($"Engine starting: {_cache.Count} photos in cache, state {loaded.Status}.");
 
             CaptureOriginalLocked();
@@ -190,6 +194,95 @@ public sealed class WallpaperEngine : IAsyncDisposable
         ArmTimer();
         RaiseStatus();
         return changed;
+    }
+
+    /// <summary>
+    /// WP-11: „Poprzednie zdjęcie”: cofa się po historii pokazanych zdjęć (pomija te, których nie ma już w buforze).
+    /// Kolejne „Następne” i zmiany z harmonogramu idą najpierw naprzód po historii.
+    /// </summary>
+    public async Task<bool> PreviousAsync()
+    {
+        bool changed;
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            changed = PreviousLocked();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ArmTimer();
+        RaiseStatus();
+        return changed;
+    }
+
+    /// <summary>
+    /// WP-11: „Pomiń to zdjęcie na zawsze”. <paramref name="settings"/> zawierają już zdjęcie na liście wykluczeń.
+    /// Gdy jest tapetą, tapeta zmienia się od razu; plik znika z bufora, rotacji i historii.
+    /// </summary>
+    public async Task ExcludeAsync(string photoId, AppSettings settings)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(photoId);
+        ArgumentNullException.ThrowIfNull(settings);
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            _settings = settings.Normalize();
+            RemoveFromHistoryLocked(photoId);
+
+            // Jak zdjęcie usunięte ze źródła: znika z rotacji od razu, a plik, gdy przestanie być tapetą (ALB-4).
+            _cache.MarkRemovedFromSource([photoId]);
+            if (_state.CurrentPhotoId == photoId)
+            {
+                ChangeLocked("photo skipped");
+            }
+
+            PurgeRemovedFromSourceLocked();
+            RotationPlanner.Reconcile(_state.Rotation, AvailableIds(), _random);
+            SaveStateLocked();
+            _log.Info($"Photo {photoId} skipped permanently.");
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ArmTimer();
+        RaiseStatus();
+    }
+
+    /// <summary>WP-10: przywraca tapetę sprzed pierwszego uruchomienia. false, gdy jej nie zapamiętano albo się nie udało.</summary>
+    public async Task<bool> RestoreOriginalAsync()
+    {
+        await _gate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+        try
+        {
+            if (_state.OriginalWallpaper is not { } original)
+            {
+                _log.Info("No original wallpaper to restore.");
+                return false;
+            }
+
+            try
+            {
+                _setter.RestoreOriginal(original);
+                _log.Info("Original wallpaper restored.");
+                return true;
+            }
+#pragma warning disable CA1031 // Błąd systemu przy przywracaniu tapety jest tylko logowany.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                _log.Error("Restoring the original wallpaper failed.", ex);
+                return false;
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <summary>WP-8: pauza na 1 h, do północy albo do odwołania. Stan przetrwa restart.</summary>
@@ -396,6 +489,11 @@ public sealed class WallpaperEngine : IAsyncDisposable
 
     private bool ChangeLocked(string reason)
     {
+        if (ForwardInHistoryLocked(reason) is { } replayed)
+        {
+            return replayed;
+        }
+
         for (var attempt = 0; attempt < MaxChangeAttempts; attempt++)
         {
             var available = _cache.Snapshot()
@@ -432,6 +530,7 @@ public sealed class WallpaperEngine : IAsyncDisposable
 
             _state.CurrentPhotoId = id;
             _state.LastChangeUtc = Now;
+            AppendHistoryLocked(id);
             PurgeRemovedFromSourceLocked();
             SaveStateLocked();
             _log.Info($"Wallpaper changed ({reason}): {id}.");
@@ -440,6 +539,91 @@ public sealed class WallpaperEngine : IAsyncDisposable
 
         SaveStateLocked();
         return false;
+    }
+
+    /// <summary>Po „Poprzednie zdjęcie”: następne zdjęcie z historii. null = historia się skończyła, dalej zwykły cykl.</summary>
+    private bool? ForwardInHistoryLocked(string reason)
+    {
+        if (_state.HistoryCursor is not { } cursor)
+        {
+            return null;
+        }
+
+        for (var i = cursor + 1; i < _state.History.Count; i++)
+        {
+            if (TryShowFromHistoryLocked(i, reason))
+            {
+                return true;
+            }
+        }
+
+        _state.HistoryCursor = null;
+        return null;
+    }
+
+    private bool PreviousLocked()
+    {
+        var history = _state.History;
+        var cursor = _state.HistoryCursor ?? history.Count - 1;
+        for (var i = Math.Min(cursor, history.Count) - 1; i >= 0; i--)
+        {
+            if (history[i] != _state.CurrentPhotoId && TryShowFromHistoryLocked(i, "previous"))
+            {
+                return true;
+            }
+        }
+
+        _log.Info("No previous photo in the history.");
+        return false;
+    }
+
+    private bool TryShowFromHistoryLocked(int index, string reason)
+    {
+        var id = _state.History[index];
+        if (!_cache.TryGet(id, out var entry) || entry.RemovedFromSource)
+        {
+            return false;
+        }
+
+        var path = _cache.GetFilePath(entry);
+        if (!File.Exists(path) || !TrySetWallpaper(path, reason))
+        {
+            return false;
+        }
+
+        _state.CurrentPhotoId = id;
+        _state.LastChangeUtc = Now;
+        _state.HistoryCursor = index >= _state.History.Count - 1 ? null : index;
+        PurgeRemovedFromSourceLocked();
+        SaveStateLocked();
+        _log.Info($"Wallpaper changed ({reason}, from history): {id}.");
+        return true;
+    }
+
+    private void AppendHistoryLocked(string id)
+    {
+        _state.HistoryCursor = null;
+        _state.History.Add(id);
+        if (_state.History.Count > MaxHistory)
+        {
+            _state.History.RemoveRange(0, _state.History.Count - MaxHistory);
+        }
+    }
+
+    private void RemoveFromHistoryLocked(string id)
+    {
+        if (_state.HistoryCursor is { } cursor)
+        {
+            var removedBefore = _state.History.Take(cursor + 1).Count(h => h == id);
+            var newCursor = cursor - removedBefore;
+            _state.HistoryCursor = newCursor >= 0 ? newCursor : null;
+        }
+
+        _state.History.RemoveAll(h => h == id);
+        if (_state.HistoryCursor is { } c && c >= _state.History.Count - 1)
+        {
+            _state.HistoryCursor = null;
+        }
     }
 
     private bool TrySetWallpaper(string path, string reason)
@@ -569,6 +753,13 @@ public sealed class WallpaperEngine : IAsyncDisposable
         {
             _log.Warn($"Photo source unavailable ({ex.Message}); showing photos from the cache.");
             return;
+        }
+
+        // WP-11: pominięte na zawsze nie wracają do bufora (a te w buforze znikają jak usunięte ze źródła).
+        var excluded = _settings.ExcludedPhotoIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (excluded.Count > 0)
+        {
+            items = [.. items.Where(i => !excluded.Contains(i.Id))];
         }
 
         var sourceIds = items.Select(i => i.Id).ToHashSet(StringComparer.Ordinal);

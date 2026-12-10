@@ -27,6 +27,17 @@ public sealed class AppState
 
     /// <summary>WP-10: tapeta sprzed pierwszego uruchomienia.</summary>
     public OriginalWallpaper? OriginalWallpaper { get; set; }
+
+    /// <summary>WP-11: ostatnio pokazane zdjęcia (najstarsze pierwsze), do „Poprzednie zdjęcie”.</summary>
+#pragma warning disable CA2227 // Kolekcja jest serializowana do JSON.
+    public List<string> History { get; set; } = [];
+#pragma warning restore CA2227
+
+    /// <summary>
+    /// Pozycja w <see cref="History"/> po cofnięciu („Poprzednie zdjęcie”); null = na końcu historii.
+    /// Kolejne zmiany idą najpierw naprzód po historii, a potem dalej w cyklu.
+    /// </summary>
+    public int? HistoryCursor { get; set; }
 }
 
 /// <summary>WP-4: kolejność bieżącego cyklu. Zdjęcia przed <see cref="Position"/> są już pokazane.</summary>

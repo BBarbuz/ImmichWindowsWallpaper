@@ -40,6 +40,21 @@ public sealed class FakeWallpaperSetter : IWallpaperSetter
         }
     }
 
+    public List<OriginalWallpaper> Restored { get; } = [];
+
+    public void RestoreOriginal(OriginalWallpaper original)
+    {
+        if (Fail)
+        {
+            throw new InvalidOperationException("Simulated failure.");
+        }
+
+        lock (_gate)
+        {
+            Restored.Add(original);
+        }
+    }
+
     public OriginalWallpaper? CaptureCurrent(string backupDirectory, DateTimeOffset nowUtc)
     {
         CaptureCalls++;

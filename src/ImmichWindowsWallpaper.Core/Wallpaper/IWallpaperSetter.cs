@@ -13,4 +13,9 @@ public interface IWallpaperSetter
 
     /// <summary>WP-10: odczytuje bieżącą tapetę i zapisuje kopię pliku w <paramref name="backupDirectory"/>.</summary>
     OriginalWallpaper? CaptureCurrent(string backupDirectory, DateTimeOffset nowUtc);
+
+    /// <summary>
+    /// WP-10: przywraca zapamiętaną tapetę: oryginalny plik, a gdy zniknął, jego kopię. Bez pliku zostaje sam kolor tła.
+    /// </summary>
+    void RestoreOriginal(OriginalWallpaper original);
 }

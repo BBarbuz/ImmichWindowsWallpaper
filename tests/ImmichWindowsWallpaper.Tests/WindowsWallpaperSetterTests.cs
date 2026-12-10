@@ -27,7 +27,7 @@ public sealed class WindowsWallpaperSetterTests : IDisposable
     public void WP5_FitModes_MapToWindowsValues(WallpaperFit fit, int position, string registryStyle)
     {
         Assert.Equal((DesktopWallpaperPosition)position, WindowsWallpaperSetter.ToPosition(fit));
-        Assert.Equal(registryStyle, WindowsWallpaperSetter.ToRegistryStyle(fit));
+        Assert.Equal(registryStyle, WindowsWallpaperSetter.ToRegistryStyle(WindowsWallpaperSetter.ToPosition(fit)));
     }
 
     [Fact]
@@ -60,6 +60,26 @@ public sealed class WindowsWallpaperSetterTests : IDisposable
         var current = setter.CaptureCurrent(_files.Path("after"), DateTimeOffset.UtcNow);
         TestContext.Current.SendDiagnosticMessage($"Wallpaper after change: {current?.SourcePath}; log: {string.Join(" | ", log.Messages)}");
         Assert.Equal(Path.GetFullPath(image), Path.GetFullPath(current!.SourcePath!), ignoreCase: true);
+    }
+
+    [Fact]
+    public void WP10_RestoreOriginal_BringsBackWallpaperFromBeforeTheApp()
+    {
+        Assert.SkipUnless(
+            Environment.GetEnvironmentVariable(AllowWallpaperChangeVariable) == "1",
+            $"Changes the desktop wallpaper; set {AllowWallpaperChangeVariable}=1 to run (CI does).");
+
+        var setter = new WindowsWallpaperSetter(NullLog.Instance);
+        var original = setter.CaptureCurrent(_files.Path("original"), DateTimeOffset.UtcNow)!;
+        var image = _files.CreateImage("ours.jpg", ImageFormat.Jpeg, Color.OrangeRed, 320, 200);
+        setter.SetWallpaper(new WallpaperRequest(image, WallpaperFit.Fit, new RgbColor(1, 2, 3)));
+
+        setter.RestoreOriginal(original);
+
+        var restored = setter.CaptureCurrent(_files.Path("restored"), DateTimeOffset.UtcNow);
+        TestContext.Current.SendDiagnosticMessage($"Original: {original.SourcePath} / {original.BackupPath}; restored: {restored?.SourcePath}");
+        Assert.NotEqual(Path.GetFullPath(image), Path.GetFullPath(restored?.SourcePath ?? "none"), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(original.Fit, restored?.Fit);
     }
 
     private sealed class RecordingLog : IAppLog

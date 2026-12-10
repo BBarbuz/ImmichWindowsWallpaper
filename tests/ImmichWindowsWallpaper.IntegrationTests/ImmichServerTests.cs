@@ -215,5 +215,9 @@ public sealed class ImmichServerTests(ImmichEnvironment env)
         public void SetWallpaper(WallpaperRequest request) => Paths.Add(request.ImagePath);
 
         public OriginalWallpaper? CaptureCurrent(string backupDirectory, DateTimeOffset now) => null;
+
+        public void RestoreOriginal(OriginalWallpaper original)
+        {
+        }
     }
 }

@@ -126,8 +126,11 @@ public sealed class WindowScreenshotTests : IDisposable
             var designed = form.ClientSize;
             if (scale != 100)
             {
-                // Tryb skalowania Font: większa czcionka okna = to samo, co wyższe DPI (200% ≈ 18 pt).
+                // Tryb skalowania Font: większa czcionka okna = to samo, co wyższe DPI (200% ≈ 18 pt). Zmiana czcionki
+                // skaluje tylko kontrolki w oknie, nie samo okno najwyższego poziomu; przy prawdziwym DPI Windows
+                // powiększa też okno, więc tu robimy to ręcznie.
                 form.Font = new Font(form.Font.FontFamily, form.Font.Size * scale / 100f);
+                form.ClientSize = new Size(designed.Width * scale / 100, designed.Height * scale / 100);
             }
 
             form.Show();

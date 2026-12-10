@@ -29,8 +29,8 @@ internal sealed class AddressListEditor : UserControl
     private readonly Button _add = MakeButton(Strings.AddressAdd);
     private readonly Button _edit = MakeButton(Strings.AddressEdit);
     private readonly Button _remove = MakeButton(Strings.AddressRemove);
-    private readonly Button _up = MakeButton(Strings.AddressUp);
-    private readonly Button _down = MakeButton(Strings.AddressDown);
+    private readonly Button _up = MakeButton(Strings.AddressUp, HalfButtonWidth);
+    private readonly Button _down = MakeButton(Strings.AddressDown, HalfButtonWidth);
     private readonly Button _test = MakeButton(Strings.AddressTest);
     private readonly Button _addNetwork = MakeButton(Strings.AddressAddCurrentNetwork);
     private readonly Button _anyNetwork = MakeButton(Strings.AddressAnyNetworkButton);
@@ -47,10 +47,10 @@ internal sealed class AddressListEditor : UserControl
         _list.Columns.Add(Strings.AddressColumnResult, 150);
 
         var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = Padding.Empty, Dock = DockStyle.Fill };
-        foreach (var button in new[] { _add, _edit, _remove, _up, _down, _test, _addNetwork, _anyNetwork })
-        {
-            buttons.Controls.Add(button);
-        }
+        // „W górę” i „W dół” w jednym wierszu: osiem przycisków jeden pod drugim nie mieści się w niskim oknie.
+        var order = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        order.Controls.AddRange([_up, _down]);
+        buttons.Controls.AddRange([_add, _edit, _remove, order, _test, _addNetwork, _anyNetwork]);
 
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -93,8 +93,11 @@ internal sealed class AddressListEditor : UserControl
         Rebuild(_addresses.Count > 0 ? 0 : -1);
     }
 
-    private static Button MakeButton(string text) =>
-        new() { Text = text, AutoSize = true, MinimumSize = new Size(150, 0), Margin = new Padding(6, 0, 0, 3) };
+    private const int ButtonWidth = 150;
+    private const int HalfButtonWidth = (ButtonWidth - 6) / 2;
+
+    private static Button MakeButton(string text, int width = ButtonWidth) =>
+        new() { Text = text, AutoSize = true, MinimumSize = new Size(width, 0), Margin = new Padding(6, 0, 0, 3) };
 
     private static string DescribeNetworks(ServerAddress address) =>
         address.Networks.Count == 0

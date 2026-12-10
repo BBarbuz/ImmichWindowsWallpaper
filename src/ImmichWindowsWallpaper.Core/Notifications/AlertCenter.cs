@@ -48,6 +48,25 @@ public sealed class AlertCenter
         }
     }
 
+    /// <summary>OFF-4: token w adresach przycisków powiadomień; tworzony przy pierwszym użyciu i zapisywany.</summary>
+    public string ActivationToken
+    {
+        get
+        {
+            lock (_gate)
+            {
+                var state = State;
+                if (string.IsNullOrEmpty(state.ActivationToken))
+                {
+                    state.ActivationToken = NotificationLinks.NewToken();
+                    Save(state);
+                }
+
+                return state.ActivationToken;
+            }
+        }
+    }
+
     /// <summary>„Nie przypominaj”.</summary>
     public void Dismiss(string key)
     {

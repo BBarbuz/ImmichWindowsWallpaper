@@ -86,6 +86,9 @@ public sealed class AlertState
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
+    /// <summary>OFF-4: tajny token w adresach przycisków powiadomień (<see cref="NotificationLinks"/>).</summary>
+    public string? ActivationToken { get; set; }
+
 #pragma warning disable CA2227 // Kolekcja jest serializowana do JSON.
     public Dictionary<string, AlertRecord> Alerts { get; set; } = new(StringComparer.Ordinal);
 #pragma warning restore CA2227

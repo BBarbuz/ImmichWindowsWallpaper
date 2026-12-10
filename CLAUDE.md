@@ -30,6 +30,7 @@ Pełne wymagania z identyfikatorami (CON-x, NET-x, ALB-x, DL-x, CACHE-x, WP-x, O
 src/ImmichWindowsWallpaper/        # WinForms: tray, kreator, ustawienia, powiadomienia
 src/ImmichWindowsWallpaper.Core/   # cała logika bez UI: klient Immich, bufor, harmonogram, sieci, ustawienia
 tests/ImmichWindowsWallpaper.Core.Tests/
+tests/ImmichWindowsWallpaper.Tests/             # adaptery Windows (DPAPI, GDI+, IDesktopWallpaper, PL/EN); tylko Windows
 tests/ImmichWindowsWallpaper.IntegrationTests/  # Immich w Dockerze
 installer/                         # skrypt Inno Setup
 docs/REQUIREMENTS.md
@@ -63,6 +64,7 @@ Logika, którą da się przetestować, trafia do `.Core`. Projekt UI ma być cie
 - Testy: `dotnet test` (xUnit v3 przez Microsoft.Testing.Platform, ustawione w `global.json`)
 - Testy z raportem TRX: `dotnet test -c Release --report-xunit-trx --results-directory TestResults`
 - Tylko testy `.Core` (działa też na Linuksie): `dotnet test --project tests/ImmichWindowsWallpaper.Core.Tests`
+- Tylko testy adapterów Windows: `dotnet test --project tests/ImmichWindowsWallpaper.Tests` (test zmieniający tapetę wymaga `IWW_TEST_ALLOW_WALLPAPER_CHANGE=1`; szczegóły w `docs/TESTING.md`)
 - Publikacja: `dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64` (albo `win-arm64`); self-contained i single-file są ustawione w pliku projektu dla publikacji z RID
 - Test dymny opublikowanego pliku: `ImmichWindowsWallpaper.exe --smoke-test` (kod wyjścia 0 = start OK)
 

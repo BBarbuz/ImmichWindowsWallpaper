@@ -1,0 +1,170 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using ImmichWindowsWallpaper.Core.Cache;
+using ImmichWindowsWallpaper.Core.Logging;
+using ImmichWindowsWallpaper.Core.Settings;
+using ImmichWindowsWallpaper.Core.State;
+using ImmichWindowsWallpaper.Core.Wallpaper;
+using Microsoft.Win32;
+
+namespace ImmichWindowsWallpaper.Platform;
+
+/// <summary>
+/// WP-5, WP-6: ustawia tapetę przez IDesktopWallpaper (to samo zdjęcie na wszystkich monitorach albo jedno rozciągnięte),
+/// a gdy COM zawiedzie, przez SystemParametersInfo z wpisami w rejestrze.
+/// </summary>
+internal sealed class WindowsWallpaperSetter(IAppLog log) : IWallpaperSetter
+{
+    private const string DesktopKey = @"Control Panel\Desktop";
+    private const string ColorsKey = @"Control Panel\Colors";
+
+    public void SetWallpaper(WallpaperRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            StaThread.Run(() => WithDesktopWallpaper(wallpaper =>
+            {
+                wallpaper.SetPosition(ToPosition(request.Fit));
+                wallpaper.SetBackgroundColor(request.Background.ToColorRef());
+
+                // null = wszystkie monitory (WP-6).
+                wallpaper.SetWallpaper(null, request.ImagePath);
+            }));
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException)
+        {
+            log.Warn("IDesktopWallpaper failed; falling back to SystemParametersInfo.", ex);
+            SetWithSystemParametersInfo(request);
+        }
+    }
+
+    public OriginalWallpaper? CaptureCurrent(string backupDirectory, DateTimeOffset nowUtc)
+    {
+        string? path = null;
+        string? fit = null;
+        string? background = null;
+        try
+        {
+            StaThread.Run(() => WithDesktopWallpaper(wallpaper =>
+            {
+                path = ReadWallpaperPath(wallpaper);
+                fit = wallpaper.GetPosition().ToString();
+                background = RgbColor.FromColorRef(wallpaper.GetBackgroundColor()).ToString();
+            }));
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException)
+        {
+            log.Warn("IDesktopWallpaper could not read the current wallpaper; using the registry.", ex);
+            using var key = Registry.CurrentUser.OpenSubKey(DesktopKey);
+            path = key?.GetValue("WallPaper") as string;
+        }
+
+        return new OriginalWallpaper
+        {
+            SourcePath = string.IsNullOrEmpty(path) ? null : path,
+            BackupPath = BackupOriginal(path, backupDirectory),
+            Fit = fit,
+            BackgroundColor = background,
+            CapturedUtc = nowUtc,
+        };
+    }
+
+    internal static DesktopWallpaperPosition ToPosition(WallpaperFit fit) => fit switch
+    {
+        WallpaperFit.Fit => DesktopWallpaperPosition.Fit,
+        WallpaperFit.Stretch => DesktopWallpaperPosition.Stretch,
+        WallpaperFit.Center => DesktopWallpaperPosition.Center,
+        WallpaperFit.Span => DesktopWallpaperPosition.Span,
+        _ => DesktopWallpaperPosition.Fill,
+    };
+
+    /// <summary>Wartość WallpaperStyle w rejestrze dla trybu awaryjnego.</summary>
+    internal static string ToRegistryStyle(WallpaperFit fit) => fit switch
+    {
+        WallpaperFit.Fit => "6",
+        WallpaperFit.Stretch => "2",
+        WallpaperFit.Center => "0",
+        WallpaperFit.Span => "22",
+        _ => "10",
+    };
+
+    private static void WithDesktopWallpaper(Action<IDesktopWallpaper> action)
+    {
+        var wallpaper = (IDesktopWallpaper)new DesktopWallpaperCoClass();
+        try
+        {
+            action(wallpaper);
+        }
+        finally
+        {
+            Marshal.FinalReleaseComObject(wallpaper);
+        }
+    }
+
+    private static string? ReadWallpaperPath(IDesktopWallpaper wallpaper)
+    {
+        // Przy różnych tapetach na monitorach wywołanie dla wszystkich monitorów zwraca pusty tekst; bierzemy pierwszy monitor.
+        var path = wallpaper.GetWallpaper(null);
+        if (string.IsNullOrEmpty(path) && wallpaper.GetMonitorDevicePathCount() > 0)
+        {
+            path = wallpaper.GetWallpaper(wallpaper.GetMonitorDevicePathAt(0));
+        }
+
+        return path;
+    }
+
+    private string? BackupOriginal(string? path, string backupDirectory)
+    {
+        try
+        {
+            // Oryginał mógł zostać skasowany; Windows trzyma wtedy przetworzoną kopię, którą nadpisze nasza pierwsza zmiana.
+            var source = !string.IsNullOrEmpty(path) && File.Exists(path)
+                ? path
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+
+            if (!File.Exists(source))
+            {
+                return null;
+            }
+
+            var format = ImageFormatSniffer.Detect(source);
+            var extension = format == ImageFormat.Unknown ? Path.GetExtension(source) : ImageFormatSniffer.GetExtension(format);
+            Directory.CreateDirectory(backupDirectory);
+            var destination = Path.Combine(backupDirectory, "original-wallpaper" + (string.IsNullOrEmpty(extension) ? ".img" : extension));
+            File.Copy(source, destination, overwrite: true);
+            return destination;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log.Warn("Could not back up the original wallpaper file.", ex);
+            return null;
+        }
+    }
+
+    private static void SetWithSystemParametersInfo(WallpaperRequest request)
+    {
+        using (var desktop = Registry.CurrentUser.CreateSubKey(DesktopKey, writable: true))
+        {
+            desktop.SetValue("WallpaperStyle", ToRegistryStyle(request.Fit));
+            desktop.SetValue("TileWallpaper", "0");
+        }
+
+        var color = request.Background;
+        using (var colors = Registry.CurrentUser.CreateSubKey(ColorsKey, writable: true))
+        {
+            colors.SetValue("Background", $"{color.R} {color.G} {color.B}");
+        }
+
+        NativeMethods.SetSysColors(1, [NativeMethods.ColorDesktop], [color.ToColorRef()]);
+
+        if (!NativeMethods.SystemParametersInfo(
+                NativeMethods.SpiSetDeskWallpaper,
+                0,
+                request.ImagePath,
+                NativeMethods.SpifUpdateIniFile | NativeMethods.SpifSendChange))
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+    }
+}

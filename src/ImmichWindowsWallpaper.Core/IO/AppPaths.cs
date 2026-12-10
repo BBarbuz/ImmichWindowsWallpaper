@@ -26,6 +26,9 @@ public sealed class AppPaths
     /// <summary>Kopia oryginalnej tapety użytkownika (WP-10).</summary>
     public string OriginalWallpaperDirectory => Path.Combine(DataDirectory, "original");
 
+    /// <summary>ALB-1: miniatury okładek albumów (kreator, ustawienia).</summary>
+    public string AlbumCoversDirectory => Path.Combine(DataDirectory, "covers");
+
     /// <summary>Ścieżki dla standardowej instalacji: <c>%LOCALAPPDATA%\ImmichWindowsWallpaper</c>.</summary>
     public static AppPaths ForLocalAppData(string localAppDataPath) => new(AppInfo.GetDataDirectory(localAppDataPath));
 

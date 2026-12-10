@@ -24,7 +24,10 @@ Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to insta
 - Several addresses for one server (LAN, Tailscale, public). The app picks the highest one on your list that answers on the current network, without location permission. An address can be limited to one network (for example the LAN address only at home); the network is recognized by its Windows profile and router, not by the Wi-Fi name, which would need location access.
 - Option not to download new photos on a metered connection (on by default); the wallpaper keeps changing from the cache.
 - Sign in with email and password (the app creates a limited API key and never stores your password) or paste an API key.
-- Polish and English UI.
+- Setup wizard: server address, sign-in, albums with cover thumbnails, interval. From download to your first wallpaper in about two minutes.
+- Tray menu: next and previous photo, open the current photo in Immich, skip a photo forever, pause, status, and exit with your previous wallpaper restored.
+- Settings saved instantly, without an Apply button. Diagnostics window and log export (API keys removed) for bug reports.
+- Polish and English UI, light and dark theme following Windows, High-DPI and full keyboard support.
 - No telemetry. The app only talks to your Immich server and, optionally, to GitHub Releases to check for updates.
 
 ## Supported Immich versions

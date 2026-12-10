@@ -8,7 +8,7 @@ namespace ImmichWindowsWallpaper.Ui;
 /// <summary>„Eksportuj logi”: ZIP z logami, diagnostyką i ustawieniami bez klucza, w miejscu wybranym przez użytkownika.</summary>
 internal static class LogExportDialog
 {
-    public static void Run(IWin32Window owner, AppHost host)
+    public static async void Run(IWin32Window owner, AppHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
         using var dialog = new SaveFileDialog
@@ -27,8 +27,9 @@ internal static class LogExportDialog
 
         try
         {
-            var report = DiagnosticsReport.Build(DiagnosticsSnapshot.Take(host, serverVersion: null));
-            LogExport.CreateZip(host.Paths.LogsDirectory, report, host.Settings, host.Masker, dialog.FileName);
+            var path = dialog.FileName;
+            var info = await DiagnosticsSnapshot.TakeAsync(host, serverVersion: null).ConfigureAwait(true);
+            await Task.Run(() => LogExport.CreateZip(host.Paths.LogsDirectory, DiagnosticsReport.Build(info), host.Settings, host.Masker, path)).ConfigureAwait(true);
             host.Log.Info("Logs exported.");
             MessageBox.Show(owner, Strings.Format(Strings.LogExportDone, dialog.FileName), Strings.AdvancedExportLogs, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -43,15 +44,17 @@ internal static class LogExportDialog
 /// <summary>Zbiera dane do raportu diagnostyki z działającej aplikacji.</summary>
 internal static class DiagnosticsSnapshot
 {
-    public static DiagnosticsInfo Take(AppHost host, Core.Immich.ImmichServerVersion? serverVersion)
+    /// <summary>Odczyt sieci (COM) idzie w tle, żeby nie blokować okna.</summary>
+    public static async Task<DiagnosticsInfo> TakeAsync(AppHost host, Core.Immich.ImmichServerVersion? serverVersion)
     {
         ArgumentNullException.ThrowIfNull(host);
+        var (network, metered) = await Task.Run(() => (host.Network.GetCurrent(), host.Network.IsMetered())).ConfigureAwait(true);
         return new DiagnosticsInfo(
             Core.AppInfo.Version,
             $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})",
             serverVersion,
-            host.Network.GetCurrent(),
-            host.Network.IsMetered(),
+            network,
+            metered,
             host.Router.Status,
             host.Engine.Status,
             host.Settings,

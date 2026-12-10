@@ -152,12 +152,13 @@ public sealed class SetupSession
     /// <summary>Przejście z kroku 4 do 5; krok 4 można pominąć (zostają wartości domyślne).</summary>
     public void ConfirmDisplay() => Step = Step == SetupStep.Display ? SetupStep.Done : throw new InvalidOperationException("Select albums first.");
 
-    /// <summary>Cofnięcie o krok; dane z wcześniejszych kroków zostają.</summary>
+    /// <summary>Cofnięcie o krok (także z „Gotowe”, gdy zapis ustawień się nie udał); dane z wcześniejszych kroków zostają.</summary>
     public void Back() => Step = Step switch
     {
         SetupStep.SignIn => SetupStep.Server,
         SetupStep.Albums => SetupStep.SignIn,
         SetupStep.Display => SetupStep.Albums,
+        SetupStep.Done => SetupStep.Display,
         _ => Step,
     };
 

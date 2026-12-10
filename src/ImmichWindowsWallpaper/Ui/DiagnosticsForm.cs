@@ -57,7 +57,13 @@ internal sealed class DiagnosticsForm : Form
         Controls.Add(buttons);
 
         _checkNow.Click += OnCheckNow;
-        _copy.Click += (_, _) => Clipboard.SetText(_report.Text);
+        _copy.Click += (_, _) =>
+        {
+            if (_report.Text.Length > 0)
+            {
+                Clipboard.SetText(_report.Text);
+            }
+        };
         _export.Click += (_, _) => LogExportDialog.Run(this, host);
         host.Router.StatusChanged += OnRouterStatusChanged;
         RefreshReport();
@@ -96,11 +102,12 @@ internal sealed class DiagnosticsForm : Form
         }
     }
 
-    private void RefreshReport()
+    private async void RefreshReport()
     {
+        var info = await DiagnosticsSnapshot.TakeAsync(_host, _serverVersion).ConfigureAwait(true);
         if (!IsDisposed)
         {
-            _report.Text = DiagnosticsReport.Build(DiagnosticsSnapshot.Take(_host, _serverVersion)).ReplaceLineEndings("\r\n");
+            _report.Text = DiagnosticsReport.Build(info).ReplaceLineEndings("\r\n");
         }
     }
 

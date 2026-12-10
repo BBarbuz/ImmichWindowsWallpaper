@@ -58,6 +58,7 @@ internal sealed class WizardForm : Form
     private readonly System.Windows.Forms.Timer _doneTimer = new() { Interval = 500 };
 
     private readonly Dictionary<SetupStep, Control> _pages = [];
+    private SetupStep _currentStep;
     private CancellationTokenSource? _coversLoading;
     private bool _busy;
     private DateTimeOffset _appliedAt;
@@ -107,6 +108,7 @@ internal sealed class WizardForm : Form
         Controls.Add(buttons);
 
         _back.Click += (_, _) => GoBack();
+        _cancel.Click += (_, _) => Close();
         _next.Click += OnNext;
         _skip.Click += (_, _) => SkipDisplay();
         _modePassword.CheckedChanged += (_, _) => UpdateSignInMode();
@@ -244,6 +246,7 @@ internal sealed class WizardForm : Form
 
     private void ShowPage(SetupStep step)
     {
+        _currentStep = step;
         foreach (var (key, page) in _pages)
         {
             page.Visible = key == step;
@@ -259,12 +262,13 @@ internal sealed class WizardForm : Form
             SetupStep.Done => _next,
             _ => (Control)_albums,
         };
-        BeginInvoke(() => focus.Focus());
+        if (IsHandleCreated)
+        {
+            BeginInvoke(() => focus.Focus());
+        }
     }
 
-    private SetupStep VisibleStep => _pages.First(p => p.Value.Visible).Key;
-
-    private void UpdateButtons() => UpdateButtons(VisibleStep);
+    private void UpdateButtons() => UpdateButtons(_currentStep);
 
     private void UpdateButtons(SetupStep step)
     {
@@ -297,7 +301,7 @@ internal sealed class WizardForm : Form
 
     private async void OnNext(object? sender, EventArgs e)
     {
-        switch (VisibleStep)
+        switch (_currentStep)
         {
             case SetupStep.Server:
                 await RunAsync(_serverStatus, CheckServerAsync).ConfigureAwait(true);

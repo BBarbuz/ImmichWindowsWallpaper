@@ -67,6 +67,7 @@ Logika, którą da się przetestować, trafia do `.Core`. Projekt UI ma być cie
 - Tylko testy adapterów Windows: `dotnet test --project tests/ImmichWindowsWallpaper.Tests` (test zmieniający tapetę wymaga `IWW_TEST_ALLOW_WALLPAPER_CHANGE=1`; szczegóły w `docs/TESTING.md`)
 - Publikacja: `dotnet publish src/ImmichWindowsWallpaper -c Release -r win-x64` (albo `win-arm64`); self-contained i single-file są ustawione w pliku projektu dla publikacji z RID
 - Test dymny opublikowanego pliku: `ImmichWindowsWallpaper.exe --smoke-test` (kod wyjścia 0 = start OK)
+- Zrzuty okien (jasny/ciemny, 100%/200%, PL/EN): uruchamiają się z testami adapterów Windows; katalog wyjściowy ze zmiennej `IWW_SCREENSHOTS_DIR` (w CI artefakt `window-screenshots`)
 - Testy integracyjne z Immich w Dockerze: `IMMICH_VERSION=v3.4.2 docker compose -f tests/ImmichWindowsWallpaper.IntegrationTests/docker/compose.yml up -d`, potem `IWW_IMMICH_URL=http://localhost:2283 dotnet test --project tests/ImmichWindowsWallpaper.IntegrationTests` (bez zmiennej testy są pomijane)
 
 Uzupełniaj tę sekcję, gdy pojawią się nowe skrypty.

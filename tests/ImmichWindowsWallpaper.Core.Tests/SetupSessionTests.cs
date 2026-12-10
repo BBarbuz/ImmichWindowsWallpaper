@@ -153,6 +153,20 @@ public sealed class SetupSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task Wizard_BackFromDone_AllowsFinishingAgain()
+    {
+        var session = await SignedInAsync();
+        session.IncludeFavorites = true;
+        session.ConfirmAlbums();
+        session.ConfirmDisplay();
+
+        session.Back();
+        session.ConfirmDisplay();
+
+        Assert.Equal(SetupStep.Done, session.Step);
+    }
+
+    [Fact]
     public async Task Wizard_NotFinished_CannotBuildSettings()
     {
         var session = await SignedInAsync();

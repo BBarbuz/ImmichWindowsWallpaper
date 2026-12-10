@@ -89,7 +89,7 @@ jobs:
   publish:
     name: Publish (${{ matrix.rid }})
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -103,17 +103,13 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish single-file
-        run: dotnet publish src/ImmichWindowsWallpaper -c Release -r ${{ matrix.rid }} -o publish/${{ matrix.rid }}
-
-      - name: Verify single-file output
+      - name: Install Inno Setup
         shell: pwsh
-        run: |
-          $files = Get-ChildItem publish/${{ matrix.rid }} -File | Where-Object Extension -ne '.pdb'
-          $files | Format-Table Name, Length
-          if ($files.Count -ne 1 -or $files[0].Name -ne 'ImmichWindowsWallpaper.exe') {
-            throw "Expected exactly one file (ImmichWindowsWallpaper.exe), got: $($files.Name -join ', ')"
-          }
+        run: ./build/Install-InnoSetup.ps1
+
+      - name: Build packages (exe, installer, portable ZIP)
+        shell: pwsh
+        run: ./build/Build-Package.ps1 -Rid ${{ matrix.rid }} -Version 0.0.0-ci.${{ github.run_number }} -OutputDir dist
 
       - name: Smoke test (x64 only)
         if: matrix.rid == 'win-x64'
@@ -122,10 +118,26 @@ jobs:
           $p = Start-Process publish/win-x64/ImmichWindowsWallpaper.exe -ArgumentList '--smoke-test' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
 
+      - name: Installer test (x64 only)
+        # M6: czysta instalacja, aktualizacja na działającą kopię, deinstalacja i wersja przenośna (DIST-1–4, UPD-3).
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: >-
+          ./installer/tests/Test-Installer.ps1
+          -Installer dist/ImmichWindowsWallpaper-Setup-0.0.0-ci.${{ github.run_number }}-x64.exe
+          -Portable dist/ImmichWindowsWallpaper-0.0.0-ci.${{ github.run_number }}-portable-x64.zip
+          -ExpectedVersion 0.0.0-ci.${{ github.run_number }}
+
       - uses: actions/upload-artifact@v7
         with:
           name: ImmichWindowsWallpaper-${{ matrix.rid }}
           path: publish/${{ matrix.rid }}/ImmichWindowsWallpaper.exe
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.rid }}
+          path: dist
           retention-days: 7
 
   core-linux:

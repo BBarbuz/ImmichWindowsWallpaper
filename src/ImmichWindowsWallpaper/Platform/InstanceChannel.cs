@@ -12,6 +12,9 @@ internal sealed class InstanceChannel : IDisposable
 {
     public const string ShowSettingsCommand = "show-settings";
 
+    /// <summary>DIST-3, DIST-4: instalator i deinstalator proszą działającą kopię o zamknięcie.</summary>
+    public const string ExitCommand = "exit";
+
     /// <summary>Przedrostek polecenia z adresem <c>immich-wallpaper:</c> (przycisk powiadomienia).</summary>
     public const string LinkCommandPrefix = "link ";
 
@@ -87,7 +90,7 @@ internal sealed class InstanceChannel : IDisposable
                     }
 
                     var command = Encoding.UTF8.GetString(buffer, 0, total).Trim();
-                    if (command == ShowSettingsCommand || command.StartsWith(LinkCommandPrefix, StringComparison.Ordinal))
+                    if (command is ShowSettingsCommand or ExitCommand || command.StartsWith(LinkCommandPrefix, StringComparison.Ordinal))
                     {
                         onCommand(command);
                     }

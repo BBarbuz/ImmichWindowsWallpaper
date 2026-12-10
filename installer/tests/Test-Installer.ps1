@@ -38,7 +38,8 @@ function Get-RegValue([string]$Key, [string]$Name) {
     return $item.$Name
 }
 
-function Get-AppProcesses { @(Get-Process -Name $AppName -ErrorAction SilentlyContinue) }
+# Zawsze liczba (StrictMode nie pozwala na .Count na pojedynczym obiekcie ani na `$null).
+function Get-AppProcessCount { return @(Get-Process -Name $AppName -ErrorAction SilentlyContinue).Count }
 
 function Wait-Until([scriptblock]$Condition, [int]$Seconds = 30) {
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -61,7 +62,7 @@ Write-Host "== Fresh install"
 Check (-not (Test-Path $Exe)) 'not installed before the test'
 Invoke-Silent $Installer 'install'
 Check (Test-Path $Exe) "DIST-1: $Exe exists"
-Check ((Get-ChildItem $InstallDir -Filter '*.exe' | Where-Object Name -ne 'unins000.exe').Count -eq 1) 'DIST-1: one program file'
+Check (@(Get-ChildItem $InstallDir -Filter '*.exe' | Where-Object Name -ne 'unins000.exe').Count -eq 1) 'DIST-1: one program file'
 if ($ExpectedVersion) {
     $productVersion = (Get-Item $Exe).VersionInfo.ProductVersion
     Check ($productVersion.StartsWith($ExpectedVersion)) "program version $productVersion starts with $ExpectedVersion"
@@ -78,13 +79,13 @@ if (Test-Path $Shortcut) {
 }
 Check ((Get-RegValue $RunKey $AppName) -eq "`"$Exe`"") 'DIST-2: autostart on by default'
 Check ((Get-RegValue $ProtocolCommandKey '(default)') -eq "`"$Exe`" `"%1`"") 'OFF-4: immich-wallpaper: link registered'
-Check ((Get-AppProcesses).Count -eq 0) 'silent fresh install does not start the app'
+Check ((Get-AppProcessCount) -eq 0) 'silent fresh install does not start the app'
 
 Write-Host "== Start the app"
 Start-Process -FilePath $Exe | Out-Null
-Check (Wait-Until { (Get-AppProcesses).Count -eq 1 } 15) 'app is running'
+Check (Wait-Until { (Get-AppProcessCount) -eq 1 } 15) 'app is running'
 Check (Wait-Until { Test-Path (Join-Path $DataDir 'settings.json') } 15) "UPD-3: data in $DataDir, separate from the program"
-$before = Get-AppProcesses
+$before = @(Get-Process -Name $AppName -ErrorAction SilentlyContinue)
 Start-Sleep -Seconds 3
 
 # Użytkownik wyłączył autostart: aktualizacja nie może go włączyć z powrotem.
@@ -94,7 +95,7 @@ Write-Host "== Update over the running app (DIST-3)"
 Invoke-Silent $Installer 'update'
 $oldGone = Wait-Until { -not (Get-Process -Id $before[0].Id -ErrorAction SilentlyContinue) } 10
 Check $oldGone 'DIST-3: the running copy was closed'
-Check (Wait-Until { (Get-AppProcesses).Count -eq 1 } 15) 'DIST-3: the app runs again after a silent update'
+Check (Wait-Until { (Get-AppProcessCount) -eq 1 } 15) 'DIST-3: the app runs again after a silent update'
 Check ($null -eq (Get-RegValue $RunKey $AppName)) 'update keeps autostart off when the user turned it off'
 Check (Test-Path (Join-Path $DataDir 'settings.json')) 'UPD-3: settings survive the update'
 Start-Sleep -Seconds 3
@@ -108,7 +109,7 @@ Invoke-Silent $uninstaller 'uninstall'
 # Deinstalator Inno kopiuje się do folderu tymczasowego i działa dalej po zakończeniu pierwszego procesu.
 Check (Wait-Until { -not (Test-Path $Exe) } 60) 'DIST-4: program removed'
 Check (Wait-Until { -not (Test-Path $UninstallKey) } 30) 'DIST-4: Installed apps entry removed'
-Check ((Get-AppProcesses).Count -eq 0) 'DIST-4: app closed'
+Check ((Get-AppProcessCount) -eq 0) 'DIST-4: app closed'
 Check (-not (Test-Path $Shortcut)) 'DIST-4: Start menu shortcut removed'
 Check ($null -eq (Get-RegValue $RunKey $AppName)) 'DIST-4: autostart removed'
 Check (-not (Test-Path 'HKCU:\Software\Classes\immich-wallpaper')) 'DIST-4: link registration removed'
@@ -128,12 +129,16 @@ if ($Portable) {
     $exit = Start-Process -FilePath $portableExe -ArgumentList '--exit' -PassThru
     $exit.WaitForExit()
     Check ($exit.ExitCode -eq 0) "--exit closes the running copy (exit code $($exit.ExitCode))"
-    Check (Wait-Until { (Get-AppProcesses).Count -eq 0 } 10) 'portable: app closed'
+    Check (Wait-Until { (Get-AppProcessCount) -eq 0 } 10) 'portable: app closed'
 }
 
 Write-Host ''
 if ($script:Failures.Count -gt 0) {
     Write-Host "$($script:Failures.Count) check(s) failed. Installer logs: $LogDir"
+    Get-ChildItem $LogDir -Filter '*.log' | ForEach-Object {
+        Write-Host "== $($_.Name) (last 40 lines)"
+        Get-Content $_.FullName -Tail 40 | Write-Host
+    }
     exit 1
 }
 

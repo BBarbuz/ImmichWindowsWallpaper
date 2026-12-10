@@ -16,6 +16,9 @@ public sealed class FileLog : IAppLog
     private const string FilePrefix = "log-";
     private const string FileExtension = ".txt";
 
+    /// <summary>Wzorzec nazw plików logu (eksport logów).</summary>
+    internal const string FilePattern = FilePrefix + "*" + FileExtension;
+
     private readonly string _directory;
     private readonly TimeProvider _time;
     private readonly SecretMasker _masker;

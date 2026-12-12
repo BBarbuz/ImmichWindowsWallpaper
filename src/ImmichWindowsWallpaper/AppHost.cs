@@ -101,8 +101,12 @@ internal sealed class AppHost : IAsyncDisposable
     /// <summary>Ustawiona, gdy plik ustawień był uszkodzony i zastąpiono go domyślnym (do komunikatu dla użytkownika).</summary>
     public string? SettingsBackupPath { get; }
 
-    public static AppHost Create() =>
-        Create(AppPaths.ForLocalAppData(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
+    public static AppHost Create() => Create(ResolvePaths());
+
+    /// <summary>Wersja przenośna (plik <c>portable</c> obok .exe): dane obok programu; inaczej <c>%LOCALAPPDATA%</c>.</summary>
+    public static AppPaths ResolvePaths() => AppPaths.Resolve(
+        Path.GetDirectoryName(Environment.ProcessPath),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
     /// <summary>Z podanym folderem danych (testy okien w innym folderze niż prawdziwa instalacja).</summary>
     public static AppHost Create(AppPaths paths)

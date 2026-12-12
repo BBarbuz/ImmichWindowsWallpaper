@@ -99,9 +99,41 @@ Test rejestruje na chwilę identyfikator `BBarbuz.ImmichWindowsWallpaper.Tests` 
 Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu i PR:
 
 - **Build and test (Windows):** build i wszystkie testy na `windows-latest`. Wyniki w artefakcie `test-results-windows`.
-- **Publish (win-x64 / win-arm64):** publikacja do jednego pliku `.exe` i test dymny (`--smoke-test`). Gotowe pliki są w artefaktach `ImmichWindowsWallpaper-win-x64` i `ImmichWindowsWallpaper-win-arm64` (7 dni).
+- **Publish (win-x64 / win-arm64):** publikacja do jednego pliku `.exe`, instalator Inno Setup i ZIP przenośny (`build/Build-Package.ps1`), test dymny (`--smoke-test`) i test instalatora x64 (`installer/tests/Test-Installer.ps1`). Gotowe pliki są w artefaktach `ImmichWindowsWallpaper-win-*` (sam `.exe`) i `packages-win-*` (instalator i ZIP), 7 dni.
 - **Core tests (Linux):** testy logiki na `ubuntu-latest`. Pilnuje, żeby `.Core` działał bez Windows.
 - **Integration (Immich v2.4.1 / v3.4.2):** testy integracyjne na prawdziwym Immich w Dockerze: najstarszej wersji z ostatnich ~12 miesięcy i najnowszej stabilnej. Przy błędzie w logu zadania są logi serwera.
+
+Workflow `.github/workflows/release.yml` uruchamia tag `v*` i tworzy szkic wydania (szczegóły w `docs/RELEASING.md`).
+
+## Sprawdzenie M6 na Windows (instalator, deinstalacja, wersja przenośna)
+
+`installer/tests/Test-Installer.ps1` sprawdza automatycznie:
+
+- czystą instalację: pliki, skrót w menu Start z identyfikatorem aplikacji, wpis w „Aplikacje zainstalowane”, autostart, link `immich-wallpaper:`;
+- aktualizację na działającą kopię: zamknięcie, ponowne uruchomienie, zachowane ustawienia i wyłączony autostart;
+- cichą deinstalację: usunięte pliki, skrót i wpisy w rejestrze, zachowane dane;
+- wersję przenośną: dane w folderze `data` obok programu i `--exit`.
+
+Ten sam test działa w CI (Windows Server) i w **Windows Sandbox**, czyli na czystym Windows 10 albo 11 (M6 „Gotowe, gdy”). Sandbox wymaga Windows Pro, Enterprise albo Education z włączoną funkcją „Piaskownica systemu Windows” (Włącz lub wyłącz funkcje systemu Windows). Pobierz artefakt `packages-win-x64` z CI (albo pliki z wydania), rozpakuj i uruchom w PowerShell z katalogu repozytorium:
+
+```powershell
+./installer/sandbox/Start-SandboxTest.ps1 -Installer .\ImmichWindowsWallpaper-Setup-<wersja>-x64.exe -Portable .\ImmichWindowsWallpaper-<wersja>-portable-x64.zip
+```
+
+Sandbox otwiera się, test rusza sam, a na końcu jest „All installer checks passed.” (wynik także w `%USERPROFILE%\ImmichWindowsWallpaper-SandboxTest\result.txt`). Sandbox nie ma sieci, więc kreator pokaże błąd połączenia: to oczekiwane. Powtórz na Windows 10 22H2 i Windows 11.
+
+Ręcznie (najlepiej w tym samym Sandboxie, po teście, albo na zwykłym komputerze):
+
+| Sprawdzenie | Oczekiwany wynik |
+| --- | --- |
+| Dwuklik na instalatorze | Bez okna UAC; język kreatora instalacji zgodny z Windows (PL/EN); jedna strona z polem „Uruchamiaj … razem z Windows” (zaznaczone) |
+| Koniec instalacji z zaznaczonym „Uruchom ImmichWindowsWallpaper” | Ikona w zasobniku, kreator aplikacji |
+| Menu Start → ImmichWindowsWallpaper | Uruchamia aplikację (albo otwiera ustawienia działającej) |
+| Instalator ponownie, gdy aplikacja działa | Bez pytań o zamknięcie programu; po instalacji aplikacja działa dalej z tymi samymi ustawieniami |
+| Ustawienia → Aplikacje → Zainstalowane aplikacje → ImmichWindowsWallpaper → Odinstaluj | Pytanie „Usunąć także ustawienia i zdjęcia z bufora?” z domyślnym „Nie”; tapeta wraca do tej sprzed pierwszego uruchomienia |
+| „Tak” w tym pytaniu | `%LOCALAPPDATA%\ImmichWindowsWallpaper` znika |
+| Instalator ARM64 na komputerze x64 | Komunikat, że ta wersja wymaga innej architektury |
+| ZIP przenośny w folderze bez prawa zapisu (np. `C:\Program Files`) | Komunikat o błędzie startu z opisem problemu |
 
 ## Ręczne sprawdzenie M5 na Windows (offline, konflikty, aktualizacje)
 

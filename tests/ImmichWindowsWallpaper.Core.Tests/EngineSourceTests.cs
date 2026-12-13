@@ -19,6 +19,44 @@ public sealed class EngineSourceTests : IAsyncDisposable
         await _h.IdleAsync();
     }
 
+    /// <summary>
+    /// 0.1.0: kreator ustawia pierwsze źródło na działającym silniku. Zegar tyka między odczytami jak prawdziwy;
+    /// na stojącym zegarze testów błąd (termin synchronizacji liczony od późniejszego „teraz”) był niewidoczny.
+    /// </summary>
+    [Fact]
+    public async Task ALB3_FirstSourceAfterStart_SyncsImmediately_WithATickingClock()
+    {
+        _h.Time.AutoAdvanceAmount = TimeSpan.FromTicks(1);
+        await _h.StartAsync();
+        Assert.False(_h.Engine!.Status.HasSource);
+
+        var source = new FakePhotoSource("A");
+        source.Add(3, "a");
+        await ReconfigureAsync(source);
+
+        Assert.Equal(3, _h.Cache!.Count);
+        Assert.NotNull(_h.Engine.Status.LastSuccessfulSyncUtc);
+        Assert.NotNull(_h.Engine.Status.CurrentPhotoId);
+        Assert.Equal(1, _h.Changes);
+    }
+
+    /// <summary>0.1.0: po zmianie źródła (np. innym albumie) synchronizacja też rusza od razu na tykającym zegarze.</summary>
+    [Fact]
+    public async Task ALB5_SourceChange_SyncsImmediately_WithATickingClock()
+    {
+        _h.Time.AutoAdvanceAmount = TimeSpan.FromTicks(1);
+        var albumA = new FakePhotoSource("A");
+        albumA.Add(2, "a");
+        _h.Source = albumA;
+        await _h.StartAsync();
+
+        var albumB = new FakePhotoSource("B");
+        albumB.Add(3, "b");
+        await ReconfigureAsync(albumB);
+
+        Assert.Equal(3, CachedIds().Count(id => id.StartsWith("b-", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task ALB5_AlbumChange_OldPhotosStayInRotation_UntilFirstNewPhotoArrives()
     {

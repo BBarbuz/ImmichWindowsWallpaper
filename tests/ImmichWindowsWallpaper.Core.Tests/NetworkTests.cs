@@ -43,6 +43,26 @@ public sealed class NetworkTests
         Assert.False(saved.Matches(new NetworkFingerprint("Dom", "aa-bb-cc-00-00-99")));
     }
 
+    [Theory]
+    [InlineData(@"Sie\u0107 2", "Sieć 2")]
+    [InlineData(@"Kawiarnia \u017c\u00f3\u0142ta", "Kawiarnia żółta")]
+    [InlineData(@"\ud83c\udfe0 Dom", "🏠 Dom")]
+    [InlineData("  Sieć 2 ", "Sieć 2")]
+    [InlineData(@"C:\users", @"C:\users")]
+    [InlineData(@"Sie\u01 2", @"Sie\u01 2")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void NET2_ProfileName_EscapedByWindows_IsDecoded(string? input, string? expected) =>
+        Assert.Equal(expected, new NetworkFingerprint(input, null).Normalize().ProfileName);
+
+    [Fact]
+    public void NET2_EscapedAndDecodedProfileNames_AreTheSameNetwork()
+    {
+        Assert.True(new NetworkFingerprint(@"Sie\u0107 2", null).Matches(new NetworkFingerprint("Sieć 2", "aa-bb-cc-00-00-01")));
+        Assert.True(new NetworkFingerprint("sieć 2", null).Matches(new NetworkFingerprint(@"Sie\u0107 2", null)));
+        Assert.Equal("Sieć 2 (40-ed-00-09-3f-0c)", new NetworkFingerprint(@"Sie\u0107 2", "40:ED:00:09:3F:0C").Normalize().ToString());
+    }
+
     [Fact]
     public void NET2_WithoutMac_ProfileNameDecides()
     {

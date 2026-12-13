@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace ImmichWindowsWallpaper.Core.Network;
 
@@ -10,8 +11,26 @@ namespace ImmichWindowsWallpaper.Core.Network;
 /// </summary>
 /// <param name="ProfileName">Nazwa profilu sieci Windows, np. „Dom” albo „Sieć 2”.</param>
 /// <param name="GatewayMac">MAC bramy domyślnej, <c>aa-bb-cc-dd-ee-ff</c>; null, gdy nie udało się go ustalić.</param>
-public sealed record NetworkFingerprint(string? ProfileName, string? GatewayMac)
+public sealed partial record NetworkFingerprint(string? ProfileName, string? GatewayMac)
 {
+    /// <summary>
+    /// Nazwa profilu bez zbędnych spacji. Niektóre kompilacje Windows 11 (np. 26300) zwracają aplikacjom nazwę
+    /// z sekwencjami <c>\uXXXX</c> zamiast znaków spoza ASCII („Sie\u0107 2” zamiast „Sieć 2”), choć Ustawienia
+    /// pokazują ją poprawnie; takie sekwencje są dekodowane. null dla pustej nazwy.
+    /// </summary>
+    public static string? NormalizeProfileName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var decoded = name.Contains("\\u", StringComparison.Ordinal)
+            ? UnicodeEscape().Replace(name, m => ((char)int.Parse(m.Groups["hex"].ValueSpan, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString())
+            : name;
+        return string.IsNullOrWhiteSpace(decoded) ? null : decoded.Trim();
+    }
+
     /// <summary>Normalizuje MAC do postaci <c>aa-bb-cc-dd-ee-ff</c>; null dla pustego lub zerowego adresu.</summary>
     public static string? NormalizeMac(string? mac)
     {
@@ -32,7 +51,7 @@ public sealed record NetworkFingerprint(string? ProfileName, string? GatewayMac)
     public static string FormatMac(ReadOnlySpan<byte> bytes) =>
         string.Join('-', bytes.ToArray().Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
 
-    public NetworkFingerprint Normalize() => new(string.IsNullOrWhiteSpace(ProfileName) ? null : ProfileName.Trim(), NormalizeMac(GatewayMac));
+    public NetworkFingerprint Normalize() => new(NormalizeProfileName(ProfileName), NormalizeMac(GatewayMac));
 
     [JsonIgnore]
     public bool IsEmpty => string.IsNullOrWhiteSpace(ProfileName) && GatewayMac is null;
@@ -53,11 +72,14 @@ public sealed record NetworkFingerprint(string? ProfileName, string? GatewayMac)
             return string.Equals(GatewayMac, other.GatewayMac, StringComparison.OrdinalIgnoreCase);
         }
 
-        return !string.IsNullOrWhiteSpace(ProfileName)
-            && string.Equals(ProfileName.Trim(), other.ProfileName?.Trim(), StringComparison.OrdinalIgnoreCase);
+        return NormalizeProfileName(ProfileName) is { } name
+            && string.Equals(name, NormalizeProfileName(other.ProfileName), StringComparison.OrdinalIgnoreCase);
     }
 
     public override string ToString() => $"{ProfileName ?? "?"} ({GatewayMac ?? "no gateway MAC"})";
+
+    [GeneratedRegex(@"\\u(?<hex>[0-9a-fA-F]{4})", RegexOptions.CultureInvariant)]
+    private static partial Regex UnicodeEscape();
 }
 
 /// <summary>Sieci, z którymi komputer jest teraz połączony (tylko z bramą domyślną), główna pierwsza.</summary>

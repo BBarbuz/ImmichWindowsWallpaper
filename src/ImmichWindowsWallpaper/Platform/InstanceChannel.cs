@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Security.Principal;
 using System.Text;
 using ImmichWindowsWallpaper.Core.Logging;
 
@@ -24,24 +25,53 @@ internal sealed class InstanceChannel : IDisposable
     private static readonly string PipeName = $"ImmichWindowsWallpaper-{CurrentSessionId()}-3F1B6C2E";
     private readonly CancellationTokenSource _stop = new();
     private readonly IAppLog _log;
+    private readonly string _pipeName;
 
-    private InstanceChannel(IAppLog log) => _log = log;
+    private InstanceChannel(IAppLog log, string pipeName)
+    {
+        _log = log;
+        _pipeName = pipeName;
+    }
 
     /// <summary>Uruchamia nasłuch w pierwszej kopii; <paramref name="onCommand"/> jest wołane w wątku tła.</summary>
-    public static InstanceChannel Listen(IAppLog log, Action<string> onCommand)
+    public static InstanceChannel Listen(IAppLog log, Action<string> onCommand) => Listen(log, onCommand, PipeName);
+
+    /// <summary>Wysyła polecenie do pierwszej kopii. false, gdy nie odpowiada.</summary>
+    public static bool Send(string command, TimeSpan timeout) => Send(command, timeout, PipeName);
+
+    /// <summary>Z inną nazwą kanału: testy nie mogą trafić do działającej aplikacji.</summary>
+    internal static InstanceChannel Listen(IAppLog log, Action<string> onCommand, string pipeName)
     {
-        var channel = new InstanceChannel(log);
+        var channel = new InstanceChannel(log, pipeName);
         _ = channel.ListenAsync(onCommand);
         return channel;
     }
 
-    /// <summary>Wysyła polecenie do pierwszej kopii. false, gdy nie odpowiada.</summary>
-    public static bool Send(string command, TimeSpan timeout)
+    internal static bool Send(string command, TimeSpan timeout, string pipeName)
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            // Bez PipeOptions.CurrentUserOnly: .NET porównuje wtedy właściciela kanału z domyślnym właścicielem tokenu,
+            // którym w procesie z uprawnieniami administratora jest grupa Administratorzy, a nie użytkownik. Instalator
+            // uruchomiony jako administrator nie mógł więc poprosić zwykłej kopii o zamknięcie (DIST-3, 0.1.0).
+            using var client = new NamedPipeClientStream(
+                ".",
+                pipeName,
+                PipeAccessRights.Write | PipeAccessRights.ReadPermissions,
+                PipeOptions.None,
+                TokenImpersonationLevel.None,
+                HandleInheritability.None);
             client.Connect((int)timeout.TotalMilliseconds);
+
+            // Kanał innego użytkownika o tej samej nazwie nie dostanie polecenia.
+            using (var identity = WindowsIdentity.GetCurrent())
+            {
+                if (!IsTrustedOwner(client.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier, identity))
+                {
+                    return false;
+                }
+            }
+
             var bytes = Encoding.UTF8.GetBytes(command);
             client.Write(bytes);
             client.Flush();
@@ -51,6 +81,17 @@ internal sealed class InstanceChannel : IDisposable
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Kanał utworzyła kopia tego samego użytkownika: właścicielem jest użytkownik albo, gdy kopia działa z uprawnieniami
+    /// administratora, grupa Administratorzy (taki kanał może utworzyć tylko proces z pełnymi uprawnieniami).
+    /// </summary>
+    internal static bool IsTrustedOwner(SecurityIdentifier? owner, WindowsIdentity identity)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return owner is not null
+            && (owner == identity.User || owner == identity.Owner || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid));
     }
 
     private static int CurrentSessionId()
@@ -73,7 +114,7 @@ internal sealed class InstanceChannel : IDisposable
             try
             {
                 var server = new NamedPipeServerStream(
-                    PipeName,
+                    _pipeName,
                     PipeDirection.In,
                     1,
                     PipeTransmissionMode.Byte,

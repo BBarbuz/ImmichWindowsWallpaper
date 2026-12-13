@@ -172,7 +172,11 @@ public sealed class WallpaperEngine : IAsyncDisposable
         try
         {
             EvaluateLocked(trigger);
-            syncDue = _source is not null && Now >= NextSyncDueLocked();
+
+            // Jeden odczyt zegara: termin synchronizacji liczony od innego „teraz” niż porównanie
+            // nigdy by nie nadszedł (0.1.0: pierwsza synchronizacja po kreatorze nie ruszała).
+            var now = Now;
+            syncDue = _source is not null && now >= NextSyncDueLocked(now);
         }
         finally
         {
@@ -1170,15 +1174,16 @@ public sealed class WallpaperEngine : IAsyncDisposable
     private HashSet<string> AvailableIds() =>
         _cache.Snapshot().Where(e => !e.RemovedFromSource).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
 
-    private DateTimeOffset NextSyncDueLocked()
+    /// <summary>Termin następnej synchronizacji; bez żadnej próby: <paramref name="now"/> (od razu).</summary>
+    private DateTimeOffset NextSyncDueLocked(DateTimeOffset now)
     {
         if (_state.LastSyncAttemptUtc is not { } attempt)
         {
-            return Now;
+            return now;
         }
 
         var succeeded = _state.LastSuccessfulSyncUtc is { } success && success >= attempt;
-        return Schedule.NormalizeLastChange(Now, attempt) + (succeeded ? SyncInterval : SyncRetryInterval);
+        return Schedule.NormalizeLastChange(now, attempt) + (succeeded ? SyncInterval : SyncRetryInterval);
     }
 
     private void ArmTimer()
@@ -1205,9 +1210,10 @@ public sealed class WallpaperEngine : IAsyncDisposable
             next = due > now ? due : now + ChangeRetryInterval;
         }
 
-        if (_source is not null)
+        // Trwająca synchronizacja sama ustawi timer po zakończeniu; jej termin nie może go tu skracać do sekundy.
+        if (_source is not null && Volatile.Read(ref _syncRunning) == 0)
         {
-            var syncDue = NextSyncDueLocked();
+            var syncDue = NextSyncDueLocked(now);
             next = next is null || syncDue < next ? syncDue : next;
         }
 

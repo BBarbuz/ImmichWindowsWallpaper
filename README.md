@@ -2,9 +2,13 @@
 
 Set your Windows desktop wallpaper from an Immich album. A small system tray app that changes your wallpaper on a schedule using photos from one or more albums on your own [Immich](https://immich.app) server, and keeps working offline.
 
-> **Status: early development.** The first preview release is 0.1.0. Not affiliated with the Immich project.
+> **Status: preview.** [0.1.0](../../releases/tag/v0.1.0) is the first preview release. It has all the features listed below, but it is not code-signed yet and has been tested on only a few PCs. Bug reports are welcome (see [Reporting a problem](#reporting-a-problem)). Not affiliated with the Immich project.
 
 ## Install
+
+Download from the [latest release](../../releases/latest).
+
+**Which file?** Most PCs need the **x64 installer**, `ImmichWindowsWallpaper-Setup-<version>-x64.exe`. Use the `arm64` files only on Windows on ARM (for example laptops with a Snapdragon processor). You can check in **Settings → System → About → System type**: "x64-based processor" or "ARM-based processor".
 
 - **Installer:** `ImmichWindowsWallpaper-Setup-<version>-x64.exe` (or `-arm64.exe` for ARM PCs) from [GitHub Releases](../../releases). No administrator rights needed: it installs for your user only into `%LOCALAPPDATA%\Programs\ImmichWindowsWallpaper`, adds a Start menu shortcut and starts the app with Windows (you can turn that off during setup or later in the settings). Updates install over the running app and keep your settings.
 - **Portable:** `ImmichWindowsWallpaper-<version>-portable-<arch>.zip`. Unzip anywhere and run `ImmichWindowsWallpaper.exe`; settings, cache and logs stay in a `data` folder next to it (the file named `portable` switches this on). The API key is encrypted for your Windows account, so after moving the folder to another PC or user you sign in again. Notifications in the portable version have no buttons, and updates open the release page instead of installing.
@@ -16,7 +20,16 @@ Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to insta
 
 > Windows 10 22H2 is no longer supported by Microsoft (mainstream support ended in October 2025), and .NET 10 does not officially list it. The app is expected to work on it, because it shares its codebase with Windows 10 21H2 LTSC, which .NET 10 supports, but Windows 11 is recommended.
 
-## Features (planned for 1.0)
+## Getting started
+
+1. Run the installer. Windows may show a SmartScreen warning first; see [below](#windows-shows-a-smartscreen-warning).
+2. The setup wizard opens. Enter your Immich server address, for example `http://192.168.1.10:2283`. Use `https://` only if your server really has HTTPS.
+3. Sign in with your Immich email and password, or paste an API key.
+4. Pick one or more albums (and/or favorites) and the interval. The first photos download and the wallpaper changes within a few seconds.
+
+The app runs in the notification area next to the clock; the icon may be hidden under the **^** arrow. Right-click it for the next or previous photo, pause and settings; double-click it for the next photo.
+
+## Features
 
 - Photos from one or more Immich albums, including albums shared with you, and/or your favorite photos.
 - Interval from 1 minute to 24 hours, random order without repeats.
@@ -32,6 +45,18 @@ Requirements: Windows 11 or Windows 10 22H2, x64 or ARM64. Nothing else to insta
 - Settings saved instantly, without an Apply button. Diagnostics window and log export (API keys removed) for bug reports.
 - Polish and English UI, light and dark theme following Windows, High-DPI and full keyboard support.
 - No telemetry. The app only talks to your Immich server and, optionally, to GitHub Releases to check for updates.
+
+## Known issues in 0.1.0
+
+- The ARM64 version is built automatically, but it has not been run on a real ARM PC yet.
+- If you run the installer from a window that runs as administrator (for example PowerShell opened with "Run as administrator") while the app is running, setup waits about 30 seconds before it closes the app. Installing by double-clicking the file is not affected.
+
+## Reporting a problem
+
+Open an [issue](../../issues) and attach:
+
+- the diagnostics report: tray icon → **Settings… → Advanced → Diagnostics… → Copy**;
+- the logs: **Settings… → Advanced → Export logs…** (API keys and passwords are removed), or the files in `%LOCALAPPDATA%\ImmichWindowsWallpaper\logs`.
 
 ## Supported Immich versions
 

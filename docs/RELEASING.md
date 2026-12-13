@@ -21,9 +21,23 @@ Wydania buduje GitHub Actions (`.github/workflows/release.yml`) z tagu `v<wersja
    - testuje instalator x64 (instalacja, aktualizacja, deinstalacja, wersja przenośna),
    - liczy `SHA256SUMS.txt` i dodaje atestację pochodzenia (`gh attestation verify`),
    - tworzy **szkic** wydania z automatycznymi notatkami.
-4. Otwórz **Releases**, sprawdź szkic (pliki, notatki; możesz dopisać zmiany po polsku/angielsku) i kliknij **Publish release**.
+4. Otwórz **Releases**, sprawdź szkic (pliki, notatki), dopisz nad automatyczną listą PR-ów krótki opis według szablonu poniżej, zostaw zaznaczone **Set as the latest release** (bez **pre-release**) i kliknij **Publish release**.
 
 Dopiero opublikowane wydanie widzą użytkownicy i sprawdzanie aktualizacji w aplikacji (UPD-1).
+
+## Opis wydania
+
+Automatyczne notatki to lista PR-ów. Dla użytkowników dopisz nad nią (po angielsku, jak README):
+
+```markdown
+Short summary: what is new or fixed in this version, in 1–3 sentences.
+
+**Which file?** Most PCs: `ImmichWindowsWallpaper-Setup-<version>-x64.exe`. Windows on ARM: the `arm64` files. Portable: the `.zip`.
+
+Not code-signed before 1.0: Windows may show "Windows protected your PC"; click **More info → Run anyway**. You can verify the download with `SHA256SUMS.txt` or `gh attestation verify` (see README).
+
+Known issues: link to the README section or list them here.
+```
 
 ## Wersje próbne
 
